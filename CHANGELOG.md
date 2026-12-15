@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+### Documentation
+
+- README: the webhook example imports `os`, and the note on unfinished file items names the
+  SDK method that refuses them in a bundle, `shop.bundles.update`, not the API operation id
+  `update_bundle`.
+
 ## [0.5.0] - 2026-11-16
 
 Drafts in one call. Requires a store on API revision 2026-11-16 for `active=False`;

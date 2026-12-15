@@ -382,7 +382,7 @@ The API never carries a file. `shop.items.request_file(item_id)` (with
 chat with it, for the file; the file the owner sends in reply is attached.
 Every call sends the owner a new prompt, so the client never retries it on its
 own: call it once, when the user asks. Until the file arrives, a file item is
-unfinished and cannot go into a bundle (`update_bundle` answers
+unfinished and cannot go into a bundle (`shop.bundles.update` answers
 `invalid_request`).
 
 ## Pagination
@@ -476,6 +476,8 @@ the owner turns them on for that endpoint.
 Verify every request before you trust it, with the raw body exactly as received:
 
 ```python
+import os
+
 from apexai_shop import WebhookVerificationError, verify_webhook
 
 def handle(raw_body: bytes, headers: dict) -> int:

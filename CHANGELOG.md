@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
 Follows the stores' current merchant API (still revision 2026-11-16), which adds owner-only
 answers. Every change is additive; the SDK still works against older stores.
 

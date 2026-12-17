@@ -3619,7 +3619,7 @@
         "readOnlyHint": false,
         "title": "Create category"
       },
-      "description": "Create a catalog category at the end of the category list, shown in the store unless active is false (then hidden until update_category shows it).",
+      "description": "Create a catalog category at the end of the category list, shown in the store unless active is false (then hidden until update_category shows it). A title with a link or contact details needs the owner's approval.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3851,7 +3851,7 @@
         "readOnlyHint": false,
         "title": "Edit category"
       },
-      "description": "Rename a category, or show or hide it with every item in it; set at least one of title and active.",
+      "description": "Rename a category, or show or hide it with every item in it; set at least one of title and active. A title with a link or contact details needs the owner's approval.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4552,7 +4552,7 @@
         "readOnlyHint": false,
         "title": "Create item"
       },
-      "description": "Create a catalog item, hidden until it has something to deliver (a file, licence keys) and is published; it needs pricing:write too.",
+      "description": "Create a catalog item, hidden until it has something to deliver (a file, licence keys) and is published; it needs pricing:write too. A title or description with a link or contact details needs the owner's approval.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -5082,7 +5082,7 @@
         "readOnlyHint": false,
         "title": "Edit item"
       },
-      "description": "Edit an item's title, description or price (send the version get_item returned), or publish or hide it; a price needs pricing:write, and a cut of more than half within 24 hours needs the owner's approval.",
+      "description": "Edit an item's title, description or price (send the version get_item returned), or publish or hide it; a price needs pricing:write, and a cut of more than half within 24 hours needs the owner's approval, as does a new title or description with a link or contact details, or a raise that leaves a bundle holding the item under half of what its items sell for apart.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -6802,7 +6802,7 @@
         "readOnlyHint": false,
         "title": "Add variant"
       },
-      "description": "Add a variant (a licence tier, say) to a file item, switched on and last in its list; it needs pricing:write too, and a price under half of the cheapest variant on sale (or of the item's price without one) needs the owner's approval.",
+      "description": "Add a variant (a licence tier, say) to a file item, switched on and last in its list; it needs pricing:write too, and a price under half of the cheapest variant on sale (or of the item's price without one) needs the owner's approval, as does a label with a link or contact details.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -7068,7 +7068,7 @@
         "readOnlyHint": false,
         "title": "Edit variant"
       },
-      "description": "Edit a variant's label, price or licence note (send the version get_item returned; an empty note clears it), or switch it on or off; a price needs pricing:write, and a cut of more than half within 24 hours needs the owner's approval.",
+      "description": "Edit a variant's label, price or licence note (send the version get_item returned; an empty note clears it), or switch it on or off; a price needs pricing:write, and a cut of more than half within 24 hours needs the owner's approval, as does a new label or note with a link or contact details, or a raise that leaves a bundle holding the item under half of what its items sell for apart.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -7380,7 +7380,7 @@
         "readOnlyHint": false,
         "title": "Create bundle"
       },
-      "description": "Create a bundle (several file items sold together at one price), hidden until it holds at least two items and is published; it needs pricing:write too.",
+      "description": "Create a bundle (several file items sold together at one price), hidden until it holds at least two items and is published; it needs pricing:write too. A title with a link or contact details needs the owner's approval.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -8695,7 +8695,7 @@
         "readOnlyHint": false,
         "title": "Reprice items"
       },
-      "description": "Set the prices of up to 100 items in two calls (send each item's version): the first returns the effect and a confirmation, the second passes it once the user agrees; it needs pricing:write too, and a cut of more than half within 24 hours needs the owner's approval.",
+      "description": "Set the prices of up to 100 items in two calls (send each item's version): the first returns the effect and a confirmation, the second passes it once the user agrees; it needs pricing:write too, and a cut of more than half within 24 hours needs the owner's approval, as does a raise that leaves a bundle holding the item under half of what its items sell for apart.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -9516,7 +9516,7 @@
         "readOnlyHint": false,
         "title": "Stage licence keys"
       },
-      "description": "Check licence keys for an item without stocking them: one key per line, at most 1,000 keys and 60,000 characters. Answers the counts (keys never come back) and a staged_import id for commit_key_import, valid 15 minutes. Keys sent through an AI conversation reach the AI provider: for a sensitive batch, use the SDK, or send the bot /addkeys with a file.",
+      "description": "Check licence keys for an item without stocking them: one key per line, at most 1,000 keys and 60,000 characters. Answers the counts (keys never come back) and a staged_import id for commit_key_import, valid 15 minutes. Only the store owner stocks an item that does not sell keys yet, or keys holding a link, an @mention, an email or a dialled phone number (409 owner_import: /addkeys in the bot). Keys sent through an AI conversation reach the AI provider: for a sensitive batch, use the SDK, or send the bot /addkeys with a file.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -9668,7 +9668,7 @@
                 "type": "integer"
               },
               "turns_on_key_delivery": {
-                "description": "The item does not sell keys yet: the commit needs enable_key_delivery.",
+                "description": "Always false: an item that does not sell keys yet is refused (409 owner_import) before staging.",
                 "title": "Turns On Key Delivery",
                 "type": "boolean"
               },
@@ -9813,7 +9813,7 @@
         "readOnlyHint": false,
         "title": "Import staged keys"
       },
-      "description": "Stock an item with the keys stage_key_import staged, by its staged_import id (the keys are not sent again); an item that does not sell keys yet needs enable_key_delivery true, which turns key delivery on for good. Keys sent through an AI conversation reach the AI provider: for a sensitive batch, use the SDK, or send the bot /addkeys with a file.",
+      "description": "Stock an item with the keys stage_key_import staged, by its staged_import id (the keys are not sent again). It never turns key delivery on: an item that does not sell keys yet answers 409 owner_import, and enable_key_delivery is ignored. Keys sent through an AI conversation reach the AI provider: for a sensitive batch, use the SDK, or send the bot /addkeys with a file.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10061,7 +10061,7 @@
         "readOnlyHint": false,
         "title": "Withdraw unsold keys"
       },
-      "description": "Withdraw an item's unsold licence keys for good (a wrong batch, say) in two calls: the first returns how many and a confirmation, the second passes that confirmation once the user agrees. Reserved and sold keys are untouched.",
+      "description": "Withdraw an item's unsold licence keys for good (a wrong batch, say). It always needs the owner's approval: the call answers pending_approval with how many, and nothing is withdrawn until the owner taps Approve. Reserved and sold keys are untouched.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -11259,7 +11259,7 @@
         "readOnlyHint": false,
         "title": "Set version label"
       },
-      "description": "Set the product version label buyers see on an item (one line, up to 64 characters; an empty label clears it). It is not part of the item's version, so an update_item stays valid.",
+      "description": "Set the product version label buyers see on an item (one line, up to 64 characters; an empty label clears it). It is not part of the item's version, so an update_item stays valid. A label with a link or contact details needs the owner's approval.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

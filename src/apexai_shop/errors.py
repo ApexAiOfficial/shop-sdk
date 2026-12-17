@@ -39,6 +39,7 @@ __all__ = [
     "WrongStateError",
     "NotPublishableError",
     "ConfirmKeyDeliveryError",
+    "OwnerImportError",
     "ChangedError",
     "ConfirmationInvalidError",
     "StoreSuspendedError",
@@ -265,9 +266,22 @@ class ConfirmationInvalidError(ConflictError):
 class ConfirmKeyDeliveryError(ConflictError):
     """409 ``confirm_key_delivery``: importing would permanently turn on key delivery.
 
+    Only a store not yet updated answers this; a current store answers
+    :class:`OwnerImportError` instead and ignores ``enable_key_delivery``.
     The staged import remains usable. Call :meth:`stock.commit` again with
     ``enable_key_delivery=True`` only after the merchant explicitly agrees;
     :meth:`stock.import_keys` takes the same opt-in flag.
+    """
+
+
+class OwnerImportError(ConflictError):
+    """409 ``owner_import``: only the store owner can stock these licence keys.
+
+    A token never stocks an item that does not sell keys yet (a first import
+    turns key delivery on for good), nor keys holding a link, an @mention, an
+    email or a phone number written to be dialled. Nothing was stocked; the
+    owner imports them with ``/addkeys`` in the bot or the item's licence keys
+    in the admin app.
     """
 
 

@@ -26,6 +26,7 @@ from .errors import (
     DailyCapError,
     NotFoundError,
     NotPublishableError,
+    OwnerImportError,
     PermissionDeniedError,
     RateLimitError,
     ServerError,
@@ -332,6 +333,7 @@ LOST_ANSWER_NOTE = (
 _CONFLICT_CLASSES: Dict[str, Type[ConflictError]] = {
     "wrong_state": WrongStateError,
     "not_publishable": NotPublishableError,
+    "owner_import": OwnerImportError,
 }
 
 

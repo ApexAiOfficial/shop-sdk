@@ -13,10 +13,13 @@ from apexai_shop import (
     Completed,
     ConfirmationRequired,
     ConfirmKeyDeliveryError,
+    ConflictError,
     BadRequestError,
+    OwnerImportError,
     ShopError,
     models,
 )
+from apexai_shop._keys import OWNER_IMPORT_MESSAGE
 from conftest import PREFIX, SAMPLES, answer, make_async_shop, make_shop
 
 
@@ -172,6 +175,60 @@ def test_import_surfaces_key_delivery_opt_in_without_enabling_it():
         shop.stock.import_keys(10, text="K-1\nK-2")
     assert info.value.batches_committed == 0
     assert bodies[-1]["enable_key_delivery"] is False
+
+
+def _owner_import(message: str = "Only the store owner can stock these: /addkeys 10 in the bot."):
+    return httpx.Response(409, json={"error": "owner_import", "message": message})
+
+
+def test_a_staging_owner_import_is_its_own_error_with_a_fixed_message():
+    """A current store refuses a first import, or keys holding contact details, at staging: the
+    server's text is replaced like every staging refusal's, by one that says what to do."""
+    shop, _, _ = make_shop(lambda request: _owner_import(f"Key 2 holds a link: {SECRET}"))
+    with pytest.raises(OwnerImportError) as info:
+        shop.stock.stage(10, SECRET)
+    assert isinstance(info.value, ConflictError)
+    assert (info.value.status, info.value.code) == (409, "owner_import")
+    assert info.value.message == OWNER_IMPORT_MESSAGE
+    assert "/addkeys" in str(info.value)
+    assert SECRET not in str(info.value)
+    assert SECRET not in repr(info.value)
+
+
+def test_a_commit_owner_import_keeps_the_stores_message():
+    """A commit carries no key text, so the store's own answer (it names the item) is kept."""
+    message = "Item 10 does not sell licence keys yet. Only the store owner can stock these."
+    shop, _, _ = make_shop(lambda request: _owner_import(message))
+    with pytest.raises(OwnerImportError) as info:
+        shop.stock.commit(10, "stage_abc123", enable_key_delivery=True)
+    assert info.value.message == message
+
+
+def test_an_import_refused_for_the_owner_reports_its_progress():
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(_path(request))
+        if _path(request).endswith("/stage"):
+            return httpx.Response(200, json=SAMPLES["stage_key_import"])
+        return _owner_import()
+
+    shop, _, _ = make_shop(handler)
+    with pytest.raises(OwnerImportError) as info:
+        shop.stock.import_keys(10, text="K-1\nK-2")
+    assert info.value.batches_committed == 0
+    assert [path.rsplit("/", 1)[-1] for path in seen] == ["stage", "commit"]
+
+
+def test_async_staging_owner_import_matches_the_sync_client():
+    async def scenario():
+        shop, _, _ = make_async_shop(lambda request: _owner_import(f"Refused {SECRET}"))
+        await shop.stock.stage(10, SECRET)
+
+    with pytest.raises(OwnerImportError) as info:
+        asyncio.run(scenario())
+    assert info.value.message == OWNER_IMPORT_MESSAGE
+    assert SECRET not in str(info.value)
 
 
 def test_import_batches_at_exactly_one_thousand_keys():

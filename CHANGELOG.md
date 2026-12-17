@@ -5,6 +5,25 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+Follows the stores' current merchant API (still revision 2026-11-16), which adds owner-only
+answers. Every change is additive; the SDK still works against older stores.
+
+### Added
+
+- `OwnerImportError` (a `ConflictError`) for 409 `owner_import`: only the store owner can
+  stock the first keys of an item that does not sell keys yet, or keys holding a link, an
+  @mention, an email or a phone number. Nothing was stocked. A staging refusal carries a
+  fixed message saying what the owner does (`/addkeys` in the bot), never the store's text.
+
+### Changed
+
+- The bundled contract copies follow the stores' current contract: creating or renaming a category, an
+  item or a bundle, editing an item, and setting a version label may answer `PendingApproval`
+  when the text they set holds contact details; `stock.void` answers `PendingApproval` (the
+  owner approves every void); a current store ignores `enable_key_delivery`. The README's
+  tables and the docstrings say so, and give the 50-a-day cap on ticket closes and download
+  restores.
+
 ### Documentation
 
 - README: the webhook example imports `os`, and the note on unfinished file items names the

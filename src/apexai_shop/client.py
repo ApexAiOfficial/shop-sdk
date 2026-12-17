@@ -891,9 +891,12 @@ class Stock(_Resource):
     ) -> WriteResult[KeyImport]:
         """Stock a staged batch, sending no keys a second time.
 
-        A :class:`~apexai_shop.ConfirmKeyDeliveryError` leaves the stage
-        usable. Pass ``enable_key_delivery=True`` only with the merchant's
-        explicit agreement. Needs ``inventory:write``.
+        An item that does not sell keys yet, or keys holding contact details,
+        are the store owner's alone: :class:`~apexai_shop.OwnerImportError`,
+        and a current store ignores ``enable_key_delivery``. A store not yet
+        updated answers :class:`~apexai_shop.ConfirmKeyDeliveryError`
+        instead, which leaves the stage usable: pass ``enable_key_delivery=True``
+        only with the merchant's explicit agreement. Needs ``inventory:write``.
         """
         return self._shop._write(
             "commit_key_import",
@@ -913,7 +916,12 @@ class Stock(_Resource):
         confirmation: Union[str, ConfirmationInfo, None] = None,
         idempotency_key: Optional[str] = None,
     ) -> WriteResult[KeysVoided]:
-        """Withdraw every unsold key permanently, with a two-step preview."""
+        """Withdraw every unsold key permanently.
+
+        A current store answers :class:`~apexai_shop.PendingApproval`: the store
+        owner approves every void in Telegram. A store not yet updated
+        answers a two-step preview (:class:`~apexai_shop.ConfirmationRequired`).
+        """
         return self._shop._write(
             "void_keys",
             KeysVoidAnswer,
@@ -949,7 +957,9 @@ class Stock(_Resource):
         """Stage and commit a string or UTF-8 file in safe, sequential batches.
 
         Pass exactly one of ``text=`` or ``path=``. A refusal stops before the
-        next batch and reports ``batches_committed`` on the exception.
+        next batch and reports ``batches_committed`` on the exception. A first
+        import, and keys holding contact details, raise
+        :class:`~apexai_shop.OwnerImportError`: the store owner stocks those.
         """
         batch_results: List[KeyImportBatch] = []
         for number, keys_text in enumerate(

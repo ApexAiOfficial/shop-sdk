@@ -98,7 +98,7 @@ asyncio.run(main())
 | `stock.stage(item_id, keys_text)` | `POST /items/{item_id}/keys/stage` | `Completed` with `KeyStage` counts and a staged-import id |
 | `stock.commit(item_id, staged_import, enable_key_delivery=)` | `POST /items/{item_id}/keys/commit` | `Completed` with `KeyImport` counts |
 | `stock.import_keys(item_id, text=... or path=..., enable_key_delivery=)` | stage + commit in safe batches | `KeyImportSummary` with per-batch and total counts |
-| `stock.void(item_id, confirmation=)` | `POST /items/{item_id}/keys/void` | `ConfirmationRequired`, then `Completed` with `KeysVoided` |
+| `stock.void(item_id, confirmation=)` | `POST /items/{item_id}/keys/void` | `PendingApproval`: the store owner approves every void (`KeysVoided` once approved). A store not yet updated answers `ConfirmationRequired`, then `Completed` |
 | `stock.release(item_id, confirmation=)` | `POST /items/{item_id}/keys/release` | `ConfirmationRequired`, then `Completed` with `HoldsReleased` |
 | `orders.list(status=, since=, until=, buyer=, summary=, cursor=)` / `orders.iter(...)` | `GET /orders` | `OrderPage` / `OrderSummary` |
 | `orders.get(order_id)` | `GET /orders/{order_id}` | `OrderDetail` |
@@ -109,19 +109,19 @@ asyncio.run(main())
 | `tickets.close(ticket_id)` | `POST /tickets/{ticket_id}/close` | `Completed` with `TicketClosed` |
 | `payments.list(cursor=)` / `payments.iter()` | `GET /payments` | `PaymentPage` / `OpenReceipt` |
 | `reports.summary(days=30)` | `GET /reports/summary` | `SalesSummary` (7, 30 or 90 days) |
-| `categories.create(title)` | `POST /categories` | `Completed` with the new `Category` |
-| `categories.update(category_id, title=, active=)` | `PATCH /categories/{category_id}` | `Completed` with the `Category` |
+| `categories.create(title)` | `POST /categories` | `Completed` with the new `Category`, or `PendingApproval` when the text it sets holds contact details |
+| `categories.update(category_id, title=, active=)` | `PATCH /categories/{category_id}` | `Completed` with the `Category`, or `PendingApproval` when the text it sets holds contact details |
 | `categories.move(category_id, to_index)` | `POST /categories/{category_id}/move` | `Completed` with `CategoryMoved` |
 | `categories.delete(category_id, confirmation=)` | `POST /categories/{category_id}/delete` | `ConfirmationRequired`, then `Completed` with `CategoryDeleted` |
-| `items.create(category_id, title, price_stars, description=)` | `POST /items` | `Completed` with the new, hidden `ItemDetail` |
-| `items.update(item_id, version=, title=, description=, price_stars=, active=)` | `PATCH /items/{item_id}` | `Completed` with the `ItemDetail` |
+| `items.create(category_id, title, price_stars, description=)` | `POST /items` | `Completed` with the new, hidden `ItemDetail`, or `PendingApproval` when the text it sets holds contact details |
+| `items.update(item_id, version=, title=, description=, price_stars=, active=)` | `PATCH /items/{item_id}` | `Completed` with the `ItemDetail`, or `PendingApproval` when the text it sets holds contact details |
 | `items.move(item_id, to_index)` | `POST /items/{item_id}/move` | `Completed` with `ItemMoved` |
 | `items.delete(item_id, confirmation=)` | `POST /items/{item_id}/delete` | `ConfirmationRequired`, then `Completed` with `ItemDeleted` |
 | `items.request_file(item_id, variant_id=)` | `POST /items/{item_id}/file-request` | `Completed` with `FileRequested`; sends the owner a new Telegram prompt |
 | `items.reprice(changes, confirmation=)` | `POST /reprice` | `ConfirmationRequired`, then `Completed` with `RepriceResult`, or `PendingApproval` for deep cuts |
 | `variants.add(item_id, label, price_stars)` | `POST /items/{item_id}/variants` | `Completed` with the new `Variant`, or `PendingApproval` |
 | `variants.update(variant_id, version=, label=, price_stars=, note=, active=)` | `PATCH /variants/{variant_id}` | `Completed` with the `Variant`, or `PendingApproval` |
-| `bundles.create(category_id, title, price_stars)` | `POST /bundles` | `Completed` with the new, hidden bundle item |
+| `bundles.create(category_id, title, price_stars)` | `POST /bundles` | `Completed` with the new, hidden bundle item, or `PendingApproval` when the text it sets holds contact details |
 | `bundles.update(bundle_id, add_item_id= or remove_item_id=)` | `PATCH /bundles/{bundle_id}` | `Completed` with the `Bundle`, or `PendingApproval` when an add leaves the bundle under half of its items' own prices |
 | `broadcasts.send(text)` | `POST /broadcasts` | `PendingApproval`; no message is sent until the owner approves |
 | `broadcasts.cancel(broadcast_id)` | `POST /broadcasts/{broadcast_id}/cancel` | `Completed` with `BroadcastInfo` |
@@ -141,7 +141,7 @@ asyncio.run(main())
 | `membership_plans.list()` / `membership_plans.get(plan_id)` | `GET /membership-plans` | `MembershipPlanList` / one `MembershipPlanRow` (`get` reads the list) |
 | `membership_plans.set_price(plan_id, price_stars, confirmation=)` | `POST /membership-plans/{plan_id}/price` | `ConfirmationRequired`, then `Completed` with `MembershipPlanRow`; `PendingApproval` for a cut to under half |
 | `membership_plans.set_active(plan_id, active, confirmation=)` | `POST /membership-plans/{plan_id}/active` | On: `Completed` at once. Off: `ConfirmationRequired` first (names the members-only items withdrawn from non-members) |
-| `items.set_version_label(item_id, label)` | `POST /items/{item_id}/version-label` | `Completed` with `VersionLabel`; `""` clears it. `items.get()` shows it as `version_label` |
+| `items.set_version_label(item_id, label)` | `POST /items/{item_id}/version-label` | `Completed` with `VersionLabel`, or `PendingApproval` when the text it sets holds contact details; `""` clears it. `items.get()` shows it as `version_label` |
 
 An item edit that sets a title, description or price needs the item's `version`
 from `items.get()`. If the item changed since, the store answers 409 `conflict`:
@@ -228,9 +228,14 @@ with Shop() as shop:
 ```
 
 If a batch is refused, the exception's `batches_committed` says how many prior
-batches completed. Importing the first keys into an item permanently turns on
-key delivery; the store refuses with `ConfirmKeyDeliveryError` unless you
-explicitly pass `enable_key_delivery=True` after agreeing to that change.
+batches completed. Some imports are the store owner's alone, and the store
+refuses them with `OwnerImportError`: the first keys of an item that does not
+sell keys yet (that import turns key delivery on for good), and keys holding a
+link, an @mention, an email or a phone number. The owner stocks those with
+`/addkeys` in the bot or in the admin app. A store not yet updated
+refuses a first import with `ConfirmKeyDeliveryError` instead, unless you pass
+`enable_key_delivery=True` after the merchant agrees; a current store ignores
+that flag.
 
 ## Changing the store
 
@@ -365,6 +370,8 @@ per ticket.
 **Download restores.** Restores use the same idempotency and 10-minute
 duplicate protection. The rolling cap is three restores per order in 24 hours,
 regardless of which token made them; the token's own write caps also apply.
+A token makes at most 50 ticket closes and download restores a day between them;
+the next answers 429 `daily_cap`.
 
 **Retries for writes.** Idempotent writes are retried, with the same key, on network
 errors, 502/503/504 (503 `busy` means another change holds what this one needs),
@@ -429,6 +436,8 @@ write raises also carry its `idempotency_key` (see
 | `ConflictError` | 409: the change conflicts with the store as it is now; for `conflict`, `current` holds the current object |
 | `WrongStateError` | 409 `wrong_state`: the review or custom order is not in a state this change applies to; `current` or, for a custom order, `current_status` says where it is now (a `ConflictError`) |
 | `NotPublishableError` | 409 `not_publishable`: the review was withdrawn (its order refunded or its buyer forgotten) and can never be published (a `ConflictError`) |
+| `OwnerImportError` | 409 `owner_import`: only the store owner can stock these licence keys (an item that does not sell keys yet, or keys holding contact details); nothing was stocked (a `ConflictError`) |
+| `ConfirmKeyDeliveryError` | 409 `confirm_key_delivery`, from a store not yet updated: a first import needs `enable_key_delivery=True` and the merchant's agreement (a `ConflictError`) |
 | `ChangedError` | 409 `changed`: the effect changed since the preview; `preview` is a fresh `ConfirmationRequired` (a `ConflictError`) |
 | `ConfirmationInvalidError` | 409 `confirmation_invalid`: unknown, expired, used, or for other arguments; nothing was changed, so call again without it for a new preview (a `ConflictError`) |
 | `StoreSuspendedError` | 423 `store_suspended`: the store is suspended |

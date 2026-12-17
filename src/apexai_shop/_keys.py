@@ -74,9 +74,20 @@ def batches(keys_text: str) -> Tuple[str, ...]:
     return tuple(output)
 
 
+#: The fixed text a staging refusal of code ``owner_import`` carries instead of the server's.
+OWNER_IMPORT_MESSAGE = (
+    "Only the store owner can stock these licence keys: the item does not sell keys yet, "
+    "or a key holds a link, an @mention, an email or a phone number. The owner imports "
+    "them with /addkeys in the bot, or the item's licence keys in the admin app."
+)
+
+
 def redact_stage_error(exc: ShopError) -> None:
     """Remove an untrusted server message that might echo staged key text."""
-    exc.message = "The store refused the licence-key staging request."
+    if exc.code == "owner_import":
+        exc.message = OWNER_IMPORT_MESSAGE
+    else:
+        exc.message = "The store refused the licence-key staging request."
     exc.args = (str(exc),)
 
 

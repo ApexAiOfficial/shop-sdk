@@ -1055,7 +1055,7 @@
         "properties": {
           "enable_key_delivery": {
             "default": false,
-            "description": "Needed when the item does not sell keys yet: importing turns key delivery on for good.",
+            "description": "Ignored: a token never turns key delivery on. An item that does not sell keys yet answers 409 owner_import; the store owner stocks it with /addkeys in the bot.",
             "title": "Enable Key Delivery",
             "type": "boolean"
           },
@@ -3324,7 +3324,7 @@
             "type": "integer"
           },
           "turns_on_key_delivery": {
-            "description": "The item does not sell keys yet: the commit needs enable_key_delivery.",
+            "description": "Always false: an item that does not sell keys yet is refused (409 owner_import) before staging.",
             "title": "Turns On Key Delivery",
             "type": "boolean"
           },
@@ -7548,6 +7548,16 @@
             },
             "description": "Successful Response"
           },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemAnswer"
+                }
+              }
+            },
+            "description": "pending_approval: nothing changed yet; the store owner must tap Approve in Telegram within 15 minutes (check get_approval)."
+          },
           "400": {
             "content": {
               "application/json": {
@@ -7962,6 +7972,16 @@
             },
             "description": "Successful Response"
           },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryAnswer"
+                }
+              }
+            },
+            "description": "pending_approval: nothing changed yet; the store owner must tap Approve in Telegram within 15 minutes (check get_approval)."
+          },
           "400": {
             "content": {
               "application/json": {
@@ -8117,6 +8137,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryAnswer"
+                }
+              }
+            },
+            "description": "pending_approval: nothing changed yet; the store owner must tap Approve in Telegram within 15 minutes (check get_approval)."
           },
           "400": {
             "content": {
@@ -9753,6 +9783,16 @@
             },
             "description": "Successful Response"
           },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemAnswer"
+                }
+              }
+            },
+            "description": "pending_approval: nothing changed yet; the store owner must tap Approve in Telegram within 15 minutes (check get_approval)."
+          },
           "400": {
             "content": {
               "application/json": {
@@ -10451,7 +10491,7 @@
     },
     "/items/{item_id}/keys/commit": {
       "post": {
-        "description": "Stock an item with the keys a stage holds, by its staged_import id. An item that does not sell keys yet needs enable_key_delivery true (it turns key delivery on for good); without it the answer is 409 confirm_key_delivery and the stage stays usable. The same stage again answers what it did.",
+        "description": "Stock an item with the keys a stage holds, by its staged_import id. A token never turns key delivery on: an item that does not sell keys yet answers 409 owner_import (the store owner stocks it with /addkeys in the bot), and enable_key_delivery is ignored. The same stage again answers what it did.",
         "operationId": "commit_key_import",
         "parameters": [
           {
@@ -10554,7 +10594,7 @@
                 }
               }
             },
-            "description": "confirm_key_delivery (the stage stays usable: commit again with enable_key_delivery), confirmation_invalid (unknown, expired, used, or for another item), or changed (the item changed since)."
+            "description": "owner_import (the item does not sell licence keys yet, or a key holds a link, an @mention, an email or a dialled phone number: only the store owner stocks those), confirmation_invalid (unknown, expired, used, or for another item), or changed (the item changed since)."
           },
           "422": {
             "content": {
@@ -10864,7 +10904,7 @@
                 }
               }
             },
-            "description": "changed (with a fresh preview), conflict (with current), already_exists, confirmation_invalid, open_bot_chat_first, or idempotency_in_progress."
+            "description": "owner_import: the item does not sell licence keys yet, or a key holds a link, an @mention, an email or a dialled phone number; only the store owner stocks those (/addkeys in the bot)."
           },
           "413": {
             "content": {
@@ -10927,7 +10967,7 @@
     },
     "/items/{item_id}/keys/void": {
       "post": {
-        "description": "Withdraw an item's unsold licence keys for good, in two calls: without confirmation the answer (202) is how many and a confirmation id; send that id back once the user agrees. If a sale or an import changes the unsold keys first, nothing is withdrawn and the answer is 409 changed with a fresh preview.",
+        "description": "Withdraw an item's unsold licence keys for good (a wrong batch, say). It always needs the owner's approval: the answer (202 pending_approval) counts the keys, and nothing is withdrawn until the owner taps Approve. If a sale or an import changes the unsold keys first, the Approve withdraws nothing and the approval ends changed; ask again for the rest. Reserved and sold keys are untouched.",
         "operationId": "void_keys",
         "parameters": [
           {
@@ -10997,7 +11037,7 @@
                 }
               }
             },
-            "description": "confirmation_required: the effect, and a confirmation id to send back once the user agrees."
+            "description": "confirmation_required: the effect, and a confirmation id to send back once the user agrees; or pending_approval: nothing changed yet; the store owner must tap Approve in Telegram within 15 minutes (check get_approval)."
           },
           "400": {
             "content": {
@@ -11573,6 +11613,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionLabelAnswer"
+                }
+              }
+            },
+            "description": "pending_approval: nothing changed yet; the store owner must tap Approve in Telegram within 15 minutes (check get_approval)."
           },
           "400": {
             "content": {

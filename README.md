@@ -41,7 +41,7 @@ export SHOP_API_TOKEN="<the token the bot showed you>"
 ## Install
 
 ```sh
-pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.8.0"
+pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.9.0"
 ```
 
 ## Quickstart
@@ -128,6 +128,11 @@ asyncio.run(main())
 | `coupons.list(status=, code=, limit=, cursor=)` / `coupons.iter(...)` | `GET /coupons` | `CouponPage` / `Coupon` |
 | `coupons.create(code, pct_off, max_uses=, per_user_max_uses=, expires_at=)` | `POST /coupons` | `Completed` with the `Coupon` |
 | `coupons.update(code, active=, max_uses=, per_user_max_uses=, expires_at=, confirmation=)` | `PATCH /coupons/{code}` | `Completed` with the `Coupon`; switching off a used coupon previews first |
+| `offers.list(status=, limit=, cursor=)` / `offers.iter(...)` | `GET /offers` | `OfferPage` / `OfferRow`: timed sales, live and upcoming ones ending soonest first (`status="current"`, the default) or every offer newest first (`"all"`), with their terms, units sold, held and left under the cap, and the Stars they took off list prices |
+| `offers.get(offer_id)` | `GET /offers/{offer_id}` | `OfferDetail`: one offer |
+| `offers.create(name, percent_off, scope, ends_at, starts_at=, units_cap=)` | `POST /offers` | `Completed` with the `OfferRow`, or `PendingApproval` when the sale takes the lowest price a buyer could reach under half (see [Sales and quantity discounts](#sales-and-quantity-discounts)) |
+| `offers.end(offer_id)` | `POST /offers/{offer_id}/end` | `Completed` with the ended `OfferRow` (`noop` for one already over); never waits for approval |
+| `items.set_qty_tiers(item_id, tiers)` | `POST /items/{item_id}/qty-tiers` | `Completed` with `QtyTiers`, or `PendingApproval` for deep tiers; `[]` clears them. `items.get()` shows them as `qty_tiers`, and the best live sale as `offer` |
 | `reviews.list(status=, item_id=, rating=, limit=, cursor=)` / `reviews.iter(...)` | `GET /reviews` | `ReviewPage` / `ReviewRow`; `status` is `queue` (default), `public`, `hidden`, `removed` or `all` |
 | `reviews.queue(item_id=, rating=, limit=)` | `GET /reviews?status=queue` | Every `ReviewRow` waiting for moderation, oldest first |
 | `reviews.get(review_id)` | `GET /reviews/{review_id}` | `ReviewDetail` with the store's response, the history (roles, never ids) and the item's `Rating` |
@@ -149,10 +154,14 @@ asyncio.run(main())
 | `staff.list()` | `GET /staff` | `StaffList` / `StaffEntry`: each staff member's role (`manager`, `support` or `fulfilment`), the first name they gave Telegram and when they joined; never a Telegram id, never the owners. Read only: staff change in the store bot's chat (`/staff`) |
 
 `access_chats` needs a store on API revision 2026-12-20 or later, `outside_orders` and
-`outside_payments` revision 2026-12-21, and `staff` revision 2026-12-23 or later (a store with staff
-roles, Shop Bot 0.15.0 or later); an older store answers 404 (`NotFoundError`). On a
+`outside_payments` revision 2026-12-21, `staff` revision 2026-12-23 or later (a store with staff
+roles, Shop Bot 0.15.0 or later), and `offers` revision 2026-12-24 or later (with
+`items.set_qty_tiers`; Shop Bot 0.16.0); an older store answers 404 (`NotFoundError`). On a
 current store, an item or membership plan that admits buyers to a paid channel or group names
-it in `access_chat_id`, an order made from a claimed outside order carries its
+it in `access_chat_id`, an item carries its best live sale in `offer` and its quantity
+discounts in `qty_tiers`, an order line carries `list_unit_price_stars` and `offer_id` (the
+price of one before a sale or tier lowered it, and the sale; both `None` on a line nothing
+lowered), an order made from a claimed outside order carries its
 `outside_order_id`, and `reports.summary()` lists sales paid outside Telegram per currency in
 `current.outside` and `previous.outside`. Amounts paid outside Telegram are exact decimal
 strings with their `currency` (TON on the store's own page, or what the merchant's site
@@ -179,7 +188,8 @@ custom orders never carry a buyer or order id. Paid channel and group titles and
 come from Telegram, and an outside order's `external_id` and `refund_reason` come from the
 merchant's own site or the owner: untrusted data too (listed in `untrusted_fields`). So is a
 staff member's `name`, the first name they gave Telegram. The staff list never carries a
-Telegram id.
+Telegram id. An offer's `name` is merchant text shown to buyers: untrusted data too (listed in
+`untrusted_fields`).
 
 ## Scopes
 
@@ -190,7 +200,7 @@ shows them. A call without the scope it needs raises `PermissionDeniedError`
 | Scope | Grants |
 | --- | --- |
 | (any token) | `store()`: the store and the token itself |
-| `catalog:read` | Categories, items, membership plans, paid channels and groups, and how the store sells outside Telegram (`categories`, `items`, `membership_plans.list`, `get`, `access_chats.list`, `outside_payments.get`) |
+| `catalog:read` | Categories, items, membership plans, paid channels and groups, how the store sells outside Telegram, and timed sales (`categories`, `items`, `membership_plans.list`, `get`, `access_chats.list`, `outside_payments.get`, `offers.list`, `iter`, `get`) |
 | `inventory:read` | Licence-key stock levels (`stock`) |
 | `inventory:write` | Stage, import, withdraw and release licence-key stock (`stock.stage`, `commit`, `import_keys`, `void`, `release`) |
 | `orders:read` | Orders, order details, open payments and orders paid outside Telegram (`orders`, `payments`, `outside_orders`) |
@@ -201,7 +211,7 @@ shows them. A call without the scope it needs raises `PermissionDeniedError`
 | `reports:read` | Sales reports and what needs attention (`reports.summary`, `attention()`) |
 | `coupons:read` | Coupons and their uses (`coupons.list`, `coupons.iter`) |
 | `catalog:write` | Create, rename, show or hide, move and delete categories, items, variants and bundles; request product files; set an item's version label; switch membership plans on or off (`categories.*`, `items.create`, `update`, `move`, `delete`, `request_file`, `set_version_label`, `variants.*`, `bundles.*`, `membership_plans.set_active`) |
-| `pricing:write` | Prices: needed with `catalog:write` to create an item, variant or bundle or change its price, to add an item to a bundle, for `items.reprice`, and for `membership_plans.set_price` (a cut to under half needs the owner's approval). A cut to under half of the last 24 hours' price, or a bundle add that leaves the bundle under half of what its items sell for apart, needs the owner's approval |
+| `pricing:write` | Prices: needed with `catalog:write` to create an item, variant or bundle or change its price, to add an item to a bundle, for `items.reprice`, for `membership_plans.set_price` (a cut to under half needs the owner's approval), and to start or end a sale or set quantity discounts (`offers.create`, `offers.end`, `items.set_qty_tiers`). A cut to under half of the last 24 hours' price, measured at the lowest price a buyer could reach, or a bundle add that leaves the bundle under half of what its items sell for apart, needs the owner's approval |
 | `coupons:write` | Create coupons and change them (`coupons.create`, `coupons.update`). A large coupon (50% off or more, no limit, or more than 1,000 uses) needs the owner's approval |
 | `broadcasts:write` | Send broadcasts for owner approval and cancel broadcasts (`broadcasts.send`, `broadcasts.cancel`) |
 | `reviews:read` | Buyers' reviews, the moderation queue and each review's history (`reviews.list`, `iter`, `queue`, `get`) |
@@ -329,9 +339,9 @@ API refuses with `ChangedError`, whose `preview` is a fresh
 shown by `repr()`; `result.answer` holds the whole envelope as a pydantic model
 (`result.answer.model_dump(mode="json")`), id included, to return as data.
 
-**Owner approvals.** Broadcasts, deep price cuts (a new variant or a bundle add
-included), large coupons, and ticket replies that contain contact details can
-answer `PendingApproval`. The change is queued but is not made unless the
+**Owner approvals.** Broadcasts, deep price cuts (a new variant, a bundle add,
+a sale or quantity discounts included), large coupons, and ticket replies that
+contain contact details can answer `PendingApproval`. The change is queued but is not made unless the
 store owner taps **Approve** in Telegram within 15 minutes; never report it
 as done from the 202 answer. Call `pending.wait(timeout=900, poll=2)` to poll
 through the originating `Shop` and return the final `Approval`, or use
@@ -409,6 +419,51 @@ there is no Retry-After, back off 0.5 s, 1 s, 2 s. They are never retried on
 429 `daily_cap`: a token has a rolling 24-hour allowance of changes, and
 `DailyCapError.retry_after` says when it has room again.
 
+### Sales and quantity discounts
+
+A store on API revision 2026-12-24 or later (Shop Bot 0.16.0) runs timed sales and quantity
+discounts. `offers.create()` takes a percent off (1 to 90) one item (`"item:ID"`), one category
+(`"cat:ID"`) or the whole store (`"store"`), from `starts_at` (`None`: now) until `ends_at` (at
+most 31 days on), optionally for the first `units_cap` units only. `items.set_qty_tiers()` sets
+up to 3 tiers on an item, each a quantity of one cart line and a percent off that rises with
+the quantity; `[]` clears them. Both need `catalog:write` and `pricing:write`.
+
+- **Offers never stack:** a buyer gets the best live one (the highest percent, then the one
+  ending soonest), then the item's quantity tier, and a unit is never below 1 Star. A coupon
+  comes off the order after that.
+- **Never discounted:** membership plans, members-only items and orders paid outside Telegram.
+- **Measured at the lowest price a buyer could reach:** every write that can lower what buyers
+  pay (an offer, tiers, an item, variant or bundle price, a bundle add, a coupon switched on)
+  is measured from each price's reference of the last 24 hours to the lowest price a buyer could
+  reach with the offers live or still to come, the item's top tier and the deepest coupon a
+  buyer could use. Under half, or a bundle under half of what its items sell for apart, answers
+  `PendingApproval`, and nothing changes until the store owner taps Approve in Telegram. Writes
+  already waiting for the owner count as made. A manager's price changes in the store bot's chat
+  are measured the same way and wait for an owner's Approve too.
+- **Always direct:** `offers.end()`, clearing tiers and lowering one only raise prices.
+- **A suspended store** refuses a new offer and deeper tiers with `StoreSuspendedError` (423
+  `store_suspended`); ending offers, clearing and lowering tiers go on.
+
+```python
+from datetime import datetime, timedelta, timezone
+
+from apexai_shop import Completed, PendingApproval, Shop, models
+
+with Shop() as shop:
+    ends = datetime.now(timezone.utc) + timedelta(days=3)
+    sale = shop.offers.create("Spring sale", 20, "cat:4", ends, units_cap=100)
+    if isinstance(sale, PendingApproval):            # deep: waits for the owner's Approve
+        print("waiting for the owner:", sale.approval.reasons)
+    elif isinstance(sale, Completed):
+        print("on sale until", sale.result.ends_at)
+
+    shop.items.set_qty_tiers(42, [models.QtyTierIn(min_qty=3, percent_off=10)])
+    for offer in shop.offers.iter():                 # live and upcoming
+        print(offer.id, offer.status, offer.units_sold, offer.discount_stars)
+```
+
+An offer's `name` is shown to buyers as written; read back, it is untrusted data.
+
 ### Product files
 
 The API never carries a file. `shop.items.request_file(item_id)` (with
@@ -467,7 +522,7 @@ write raises also carry its `idempotency_key` (see
 | `ConfirmKeyDeliveryError` | 409 `confirm_key_delivery`, from a store not yet updated: a first import needs `enable_key_delivery=True` and the merchant's agreement (a `ConflictError`) |
 | `ChangedError` | 409 `changed`: the effect changed since the preview; `preview` is a fresh `ConfirmationRequired` (a `ConflictError`) |
 | `ConfirmationInvalidError` | 409 `confirmation_invalid`: unknown, expired, used, or for other arguments; nothing was changed, so call again without it for a new preview (a `ConflictError`) |
-| `StoreSuspendedError` | 423 `store_suspended`: the store is suspended |
+| `StoreSuspendedError` | 423 `store_suspended`: the store is suspended. It refuses publishing, creating or widening a coupon, a new offer, deeper quantity tiers and broadcasts; reads and other changes go on |
 | `RateLimitError` | 429: too many requests; `retry_after` in seconds |
 | `DailyCapError` | 429 `daily_cap`: the token's 24-hour allowance of changes is spent; never retried (a `RateLimitError`) |
 | `ServerError` | 5xx; on a write the change may have been made: repeat the call with `idempotency_key=exc.idempotency_key` |
@@ -539,6 +594,10 @@ def handle(raw_body: bytes, headers: dict) -> int:
   and does not follow redirects.
 - **Rotating the secret** in `/webhooks` replaces it at once; a delivery already on its way
   may still carry the old signature.
+- **Sales on `order.paid`:** from revision 2026-12-24 each line in `event.data["items"]` also
+  carries `list_unit_price_stars` and `offer_id`, the price of one before a sale or quantity
+  discount lowered it and the sale (both `None` when nothing lowered the line). Events sent
+  before then lack both keys, so read them with `line.get("offer_id")`.
 - The event schemas are in [`contract/merchant-webhooks-v1.json`](contract/merchant-webhooks-v1.json).
   A complete receiver is in [`examples/webhook_receiver.py`](examples/webhook_receiver.py).
 

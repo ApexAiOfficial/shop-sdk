@@ -64,7 +64,7 @@ def test_operation_table_matches_contract_paths(contract):
     in_contract = {(method, path) for method, path, _ in _operations(contract)}
     in_table = {(op.method, op.path) for op in OPERATIONS.values()}
     assert in_table == in_contract
-    assert len(OPERATIONS) == len(in_contract) == 58
+    assert len(OPERATIONS) == len(in_contract) == 63
 
 
 def test_operation_ids_match(contract):
@@ -275,6 +275,8 @@ def test_write_answer_subclasses_only_type_the_result(contract):
         "CustomOrderAnswer",
         "MembershipPlanAnswer",
         "VersionLabelAnswer",
+        "OfferAnswer",
+        "QtyTiersAnswer",
     }
     for name in names:
         schema = contract["components"]["schemas"][name]
@@ -312,6 +314,10 @@ def test_approval_only_writes_have_a_pending_202(contract):
         if "pending_approval" in description and "confirmation_required" not in description:
             approval_only.add(op["operationId"])
     assert {"publish_review", "respond_review"} <= approval_only
+    # Revision 2026-12-24: a new offer or new quantity tiers can wait for the owner;
+    # ending an offer never does.
+    assert {"create_offer", "set_qty_tiers"} <= approval_only
+    assert "202" not in contract["paths"]["/offers/{offer_id}/end"]["post"]["responses"]
     for operation_id in approval_only:
         assert not confirmable(operation_id), operation_id
 
@@ -465,6 +471,13 @@ def test_mcp_contract_scopes_every_operation(contract):
     assert required["list_access_chats"] == required["get_outside_payments"] == {"catalog:read"}
     assert required["list_outside_orders"] == required["get_outside_order"] == {"orders:read"}
     assert required["list_staff"] == {"staff:read"}
+    # Revision 2026-12-24: an offer is a public price, read under catalog:read; every
+    # offer or tier write sets prices, so it needs pricing:write besides catalog:write.
+    assert required["list_offers"] == required["get_offer"] == {"catalog:read"}
+    assert required["create_offer"] == required["end_offer"] == required["set_qty_tiers"] == {
+        "catalog:write",
+        "pricing:write",
+    }
 
 
 def test_staff_read_is_the_staff_lists_scope_alone_and_staff_only_read(contract):
@@ -487,6 +500,39 @@ def test_docstring_scopes_match_the_contracts(contract):
         assert scopes == expected, (source, cls, name, sorted(operation_ids))
         checked.add((source, frozenset(operation_ids)))
     assert checked  # the docstring pattern still finds something
+
+
+#: The operations added in API revision 2026-12-24: offers and quantity tiers.
+OFFER_OPERATIONS = {"list_offers", "get_offer", "create_offer", "end_offer", "set_qty_tiers"}
+
+
+def test_every_offer_method_names_its_scopes():
+    """Each SDK method reaching an offer or tier operation names its scopes, in both clients,
+    and every offer operation is reached by some method."""
+    seen = {source: set() for source in _CLIENT_SOURCES}
+    for source, cls, name, operation_ids, scopes in _documented_methods():
+        if operation_ids & OFFER_OPERATIONS:
+            assert scopes, f"{source} {cls}.{name} does not say which scopes it needs"
+            seen[source] |= operation_ids & OFFER_OPERATIONS
+    assert seen == {source: OFFER_OPERATIONS for source in _CLIENT_SOURCES}
+
+
+def test_offer_operations_take_their_documented_parameters(contract):
+    assert OPERATIONS["list_offers"] == ("GET", "/offers", ("status", "limit", "cursor"), (), False)
+    assert OPERATIONS["get_offer"] == ("GET", "/offers/{offer_id}", (), (), False)
+    assert OPERATIONS["end_offer"] == ("POST", "/offers/{offer_id}/end", (), (), True)
+    assert OPERATIONS["set_qty_tiers"] == ("POST", "/items/{item_id}/qty-tiers", (), ("tiers",), True)
+    status = {
+        p["name"]: p["schema"]
+        for p in contract["paths"]["/offers"]["get"]["parameters"]
+        if p["in"] == "query"
+    }["status"]
+    assert (status["enum"], status["default"]) == (["current", "all"], "current")
+    body = contract["components"]["schemas"]["CreateOffer"]
+    assert set(body["required"]) == {"name", "percent_off", "scope", "ends_at"}
+    assert body["properties"]["percent_off"]["maximum"] == 90
+    tiers = contract["components"]["schemas"]["SetQtyTiers"]["properties"]["tiers"]
+    assert tiers["maxItems"] == 3
 
 
 def test_every_a44_method_names_its_scopes():

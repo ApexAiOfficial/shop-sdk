@@ -13,7 +13,7 @@ from apexai_shop import AsyncShop, Shop
 
 BASE_URL = "https://your-store.example/api/merchant/v1/"
 #: The contract revision the bundled copies carry.
-API_REVISION = "2026-11-16"
+API_REVISION = "2026-12-22"
 TOKEN = "shp_test_SECRET_token_value_123"
 CONTRACT_PATH = Path(__file__).resolve().parent.parent / "contract" / "merchant-api-v1.json"
 
@@ -129,6 +129,65 @@ CUSTOM_ORDER = {
     "actions": ["clarify", "reject"],
 }
 
+ACCESS_CHAT = {
+    "chat_id": 3,
+    "telegram_chat_id": -1001234567890,
+    "kind": "channel",
+    "title": "Members' channel",
+    "username": None,
+    "linked": True,
+    "linked_at": "2026-12-20T08:00:00Z",
+    "rights_ok": True,
+    "rights_missing": [],
+    "sellable": True,
+    "item_ids": [10],
+    "plan_ids": [5],
+    "remove_unpaid": True,
+    "unpaid_grace_hours": 24,
+    "members_paid": 41,
+    "members_unpaid": 2,
+    "paid_not_joined": 3,
+    "reconciled_at": "2026-12-20T09:00:00Z",
+}
+
+OUTSIDE_ORDER = {
+    "outside_order_id": "oo_abcdefghjk23456789ab",
+    "source": "page",
+    "provider": "ton",
+    "status": "claimed",
+    "currency": "TON",
+    "amount": "2.5",
+    "received": "2.5",
+    "testnet": False,
+    "external_id": None,
+    "items": [
+        {"item_id": 10, "title": "Guide", "quantity": 1, "variant_id": None, "variant_label": None, "bundle_item_id": None}
+    ],
+    "created_at": "2026-12-20T08:00:00Z",
+    "expires_at": None,
+    "paid_at": "2026-12-20T08:05:00Z",
+    "claimable": False,
+    "claim_expires_at": "2027-01-19T08:05:00Z",
+    "claimed_at": "2026-12-20T08:07:00Z",
+    "order_id": 101,
+    "refunded_at": None,
+    "refund_reason": None,
+}
+
+OUTSIDE_PAYMENTS = {
+    "available": True,
+    "enabled": True,
+    "on": True,
+    "page_url": "https://your-store.example/pay/",
+    "report_url": "https://your-store.example/outside/v1/orders",
+    "order_ttl_minutes": 60,
+    "claim_ttl_days": 30,
+    "signing_secret": {"set": True, "set_at": "2026-12-20T07:00:00Z"},
+    "ton": {"set": True, "testnet": False, "address_hint": "UQAb…x9Yz"},
+    "xrocket": {"set": False, "testnet": False, "status": None, "checked_at": None},
+    "items": [{"item_id": 10, "title": "Guide", "price": "2.5", "currency": "TON", "on_page": True}],
+}
+
 MEMBERSHIP_PLAN = {
     "plan_id": 5,
     "title": "Club",
@@ -173,7 +232,10 @@ SAMPLES: Dict[str, Any] = {
     "get_approval": APPROVAL,
     "get_store": {
         "api_version": "1", "api_revision": API_REVISION,
-        "store": {"name": "Demo Store", "tier": "business", "currency": "XTR"},
+        "store": {
+            "name": "Demo Store", "tier": "business", "currency": "XTR",
+            "features": {"protected_files": True, "referral_rewards_at_checkout": False, "cart_reminder_after_hours": 24},
+        },
         "token": {
             "id": 7,
             "name": "reports",
@@ -490,6 +552,14 @@ SAMPLES.update(
         "set_membership_price": answer(result=dict(MEMBERSHIP_PLAN, price_stars=300)),
         "set_membership_active": answer(result=dict(MEMBERSHIP_PLAN, active=False)),
         "set_version_label": answer(result={"item_id": 10, "version_label": "2.2"}),
+        "list_access_chats": {"untrusted_fields": ["data[].title", "data[].username"], "data": [ACCESS_CHAT]},
+        "list_outside_orders": {
+            "untrusted_fields": ["data[].external_id", "data[].refund_reason"],
+            "data": [OUTSIDE_ORDER],
+            "next_cursor": None,
+        },
+        "get_outside_order": dict(OUTSIDE_ORDER, untrusted_fields=["external_id", "refund_reason"]),
+        "get_outside_payments": OUTSIDE_PAYMENTS,
     }
 )
 SAMPLES["create_item"] = answer(result=dict(SAMPLES["get_item"], status="hidden"))
@@ -563,6 +633,10 @@ ROUTES = {
     ("POST", "/membership-plans/5/price"): "set_membership_price",
     ("POST", "/membership-plans/5/active"): "set_membership_active",
     ("POST", "/items/10/version-label"): "set_version_label",
+    ("GET", "/access-chats"): "list_access_chats",
+    ("GET", "/outside-orders"): "list_outside_orders",
+    ("GET", "/outside-orders/oo_abcdefghjk23456789ab"): "get_outside_order",
+    ("GET", "/outside-payments"): "get_outside_payments",
 }
 
 PREFIX = "/api/merchant/v1"

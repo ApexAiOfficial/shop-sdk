@@ -64,7 +64,7 @@ def test_operation_table_matches_contract_paths(contract):
     in_contract = {(method, path) for method, path, _ in _operations(contract)}
     in_table = {(op.method, op.path) for op in OPERATIONS.values()}
     assert in_table == in_contract
-    assert len(OPERATIONS) == len(in_contract) == 53
+    assert len(OPERATIONS) == len(in_contract) == 57
 
 
 def test_operation_ids_match(contract):
@@ -462,6 +462,8 @@ def test_mcp_contract_scopes_every_operation(contract):
     assert required["list_membership_plans"] == {"catalog:read"}
     assert required["set_membership_active"] == required["set_version_label"] == {"catalog:write"}
     assert required["set_membership_price"] == {"catalog:write", "pricing:write"}
+    assert required["list_access_chats"] == required["get_outside_payments"] == {"catalog:read"}
+    assert required["list_outside_orders"] == required["get_outside_order"] == {"orders:read"}
 
 
 def test_docstring_scopes_match_the_contracts(contract):

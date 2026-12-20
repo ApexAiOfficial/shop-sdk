@@ -1,5 +1,310 @@
 {
   "$defs": {
+    "AccessGranted": {
+      "additionalProperties": true,
+      "description": "The store's bot approved a buyer's request to join a paid channel or group: the buyer bought a product that sells it, or holds a membership plan that does. Sent once per approval.",
+      "properties": {
+        "api_revision": {
+          "description": "The contract revision the payload follows.",
+          "examples": [
+            "2026-12-22"
+          ],
+          "type": "string"
+        },
+        "created_at": {
+          "description": "When the event happened (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/AccessGrantedData"
+        },
+        "id": {
+          "description": "The event id (a UUID), also sent as Shop-Webhook-Id.",
+          "format": "uuid",
+          "type": "string"
+        },
+        "type": {
+          "const": "access.granted",
+          "description": "The event type."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "created_at",
+        "api_revision",
+        "data"
+      ],
+      "title": "Chat access granted event",
+      "type": "object"
+    },
+    "AccessGrantedData": {
+      "additionalProperties": true,
+      "description": "The store's bot approved a buyer's request to join a paid channel or group: the buyer bought a product that sells it, or holds a membership plan that does. Sent once per approval.",
+      "properties": {
+        "chat_id": {
+          "description": "The linked chat's id in the store (as listed by GET /access-chats).",
+          "type": "integer"
+        },
+        "customer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Customer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The buyer. Present only when the endpoint was set up to include customer data."
+        },
+        "granted_at": {
+          "description": "When the request was approved (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "telegram_chat_id": {
+          "description": "The chat's Telegram id.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "chat_id",
+        "telegram_chat_id",
+        "granted_at"
+      ],
+      "title": "Chat access granted",
+      "type": "object"
+    },
+    "AccessRemoved": {
+      "additionalProperties": true,
+      "description": "The store's bot removed a member from a paid channel or group. Sent once per removal.",
+      "properties": {
+        "api_revision": {
+          "description": "The contract revision the payload follows.",
+          "examples": [
+            "2026-12-22"
+          ],
+          "type": "string"
+        },
+        "created_at": {
+          "description": "When the event happened (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/AccessRemovedData"
+        },
+        "id": {
+          "description": "The event id (a UUID), also sent as Shop-Webhook-Id.",
+          "format": "uuid",
+          "type": "string"
+        },
+        "type": {
+          "const": "access.removed",
+          "description": "The event type."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "created_at",
+        "api_revision",
+        "data"
+      ],
+      "title": "Chat access removed event",
+      "type": "object"
+    },
+    "AccessRemovedData": {
+      "additionalProperties": true,
+      "description": "The store's bot removed a member from a paid channel or group. Sent once per removal.",
+      "properties": {
+        "chat_id": {
+          "description": "The linked chat's id in the store (as listed by GET /access-chats).",
+          "type": "integer"
+        },
+        "customer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Customer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The buyer. Present only when the endpoint was set up to include customer data."
+        },
+        "reason": {
+          "description": "Why: refunded (the order or period that gave access was refunded), ended (the membership ended) or unpaid (the member never held paid access, and the store's grace period passed). More reasons may be added.",
+          "type": "string"
+        },
+        "removed_at": {
+          "description": "When the member was removed (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "telegram_chat_id": {
+          "description": "The chat's Telegram id.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "chat_id",
+        "telegram_chat_id",
+        "reason",
+        "removed_at"
+      ],
+      "title": "Chat access removed",
+      "type": "object"
+    },
+    "AccessRightsLost": {
+      "additionalProperties": true,
+      "description": "The store's bot lost a right it needs in a paid channel or group, or cannot reach it. New sales of what sells the chat are paused until the rights are back. Sent once each time the rights are lost.",
+      "properties": {
+        "api_revision": {
+          "description": "The contract revision the payload follows.",
+          "examples": [
+            "2026-12-22"
+          ],
+          "type": "string"
+        },
+        "created_at": {
+          "description": "When the event happened (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/AccessRightsLostData"
+        },
+        "id": {
+          "description": "The event id (a UUID), also sent as Shop-Webhook-Id.",
+          "format": "uuid",
+          "type": "string"
+        },
+        "type": {
+          "const": "access.rights_lost",
+          "description": "The event type."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "created_at",
+        "api_revision",
+        "data"
+      ],
+      "title": "Chat rights lost event",
+      "type": "object"
+    },
+    "AccessRightsLostData": {
+      "additionalProperties": true,
+      "description": "The store's bot lost a right it needs in a paid channel or group, or cannot reach it. New sales of what sells the chat are paused until the rights are back. Sent once each time the rights are lost.",
+      "properties": {
+        "at": {
+          "description": "When the loss was found (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "chat_id": {
+          "description": "The linked chat's id in the store (as listed by GET /access-chats).",
+          "type": "integer"
+        },
+        "missing": {
+          "description": "What is missing: invite (Invite users via link), ban (Ban users), admin (the bot is not an admin there) or chat (the bot cannot reach the chat). More values may be added.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "telegram_chat_id": {
+          "description": "The chat's Telegram id.",
+          "type": "integer"
+        },
+        "title": {
+          "description": "The chat's title when it was last read.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chat_id",
+        "telegram_chat_id",
+        "title",
+        "missing",
+        "at"
+      ],
+      "title": "Chat rights lost",
+      "type": "object"
+    },
+    "AccessRightsRestored": {
+      "additionalProperties": true,
+      "description": "The store's bot holds every right it needs in a paid channel or group again, after an access.rights_lost event. Sales of what sells the chat are open again.",
+      "properties": {
+        "api_revision": {
+          "description": "The contract revision the payload follows.",
+          "examples": [
+            "2026-12-22"
+          ],
+          "type": "string"
+        },
+        "created_at": {
+          "description": "When the event happened (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/AccessRightsRestoredData"
+        },
+        "id": {
+          "description": "The event id (a UUID), also sent as Shop-Webhook-Id.",
+          "format": "uuid",
+          "type": "string"
+        },
+        "type": {
+          "const": "access.rights_restored",
+          "description": "The event type."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "created_at",
+        "api_revision",
+        "data"
+      ],
+      "title": "Chat rights restored event",
+      "type": "object"
+    },
+    "AccessRightsRestoredData": {
+      "additionalProperties": true,
+      "description": "The store's bot holds every right it needs in a paid channel or group again, after an access.rights_lost event. Sales of what sells the chat are open again.",
+      "properties": {
+        "at": {
+          "description": "When the rights were found restored (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "chat_id": {
+          "description": "The linked chat's id in the store (as listed by GET /access-chats).",
+          "type": "integer"
+        },
+        "telegram_chat_id": {
+          "description": "The chat's Telegram id.",
+          "type": "integer"
+        },
+        "title": {
+          "description": "The chat's title when it was last read.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chat_id",
+        "telegram_chat_id",
+        "title",
+        "at"
+      ],
+      "title": "Chat rights restored",
+      "type": "object"
+    },
     "Customer": {
       "additionalProperties": true,
       "description": "The buyer, sent only to endpoints set up to include customer data. The store keeps no names, so the username and first name are known only for events that come straight from the buyer's own Telegram message (a support ticket), and are null otherwise.",
@@ -68,7 +373,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-11-16"
+            "2026-12-22"
           ],
           "type": "string"
         },
@@ -153,7 +458,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-11-16"
+            "2026-12-22"
           ],
           "type": "string"
         },
@@ -223,6 +528,281 @@
       "title": "Order refunded",
       "type": "object"
     },
+    "OutsideOrderClaimed": {
+      "additionalProperties": true,
+      "description": "The buyer opened the claim link in the bot: a Shop Bot order of 0 Stars was made for their account and delivered. Sent once per outside order.",
+      "properties": {
+        "api_revision": {
+          "description": "The contract revision the payload follows.",
+          "examples": [
+            "2026-12-22"
+          ],
+          "type": "string"
+        },
+        "created_at": {
+          "description": "When the event happened (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/OutsideOrderClaimedData"
+        },
+        "id": {
+          "description": "The event id (a UUID), also sent as Shop-Webhook-Id.",
+          "format": "uuid",
+          "type": "string"
+        },
+        "type": {
+          "const": "outside_order.claimed",
+          "description": "The event type."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "created_at",
+        "api_revision",
+        "data"
+      ],
+      "title": "Outside order claimed event",
+      "type": "object"
+    },
+    "OutsideOrderClaimedData": {
+      "additionalProperties": true,
+      "description": "The buyer opened the claim link in the bot: a Shop Bot order of 0 Stars was made for their account and delivered. Sent once per outside order.",
+      "properties": {
+        "claimed_at": {
+          "description": "When it was claimed (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "customer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Customer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The buyer. Present only when the endpoint was set up to include customer data."
+        },
+        "order_id": {
+          "description": "The Shop Bot order made for the buyer.",
+          "type": "integer"
+        },
+        "outside_order_id": {
+          "description": "The outside order's id (oo_…).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "outside_order_id",
+        "order_id",
+        "claimed_at"
+      ],
+      "title": "Outside order claimed",
+      "type": "object"
+    },
+    "OutsideOrderLine": {
+      "additionalProperties": true,
+      "description": "One thing an outside order delivers (a bundle is listed as its components).",
+      "properties": {
+        "item_id": {
+          "description": "The product's id.",
+          "type": "integer"
+        },
+        "qty": {
+          "description": "How many.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "title": {
+          "description": "The product's title when the order was made.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_id",
+        "title",
+        "qty"
+      ],
+      "title": "Outside order line",
+      "type": "object"
+    },
+    "OutsideOrderPaid": {
+      "additionalProperties": true,
+      "description": "An order paid outside Telegram was paid: a TON transfer or an xRocket invoice on the store's web page, or an order the merchant reported. Its buyer can now claim it in the bot with a one-time link (shown on the page, or returned by the signed endpoint that made it; never sent in a webhook or by the merchant API). Sent once per order.",
+      "properties": {
+        "api_revision": {
+          "description": "The contract revision the payload follows.",
+          "examples": [
+            "2026-12-22"
+          ],
+          "type": "string"
+        },
+        "created_at": {
+          "description": "When the event happened (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/OutsideOrderPaidData"
+        },
+        "id": {
+          "description": "The event id (a UUID), also sent as Shop-Webhook-Id.",
+          "format": "uuid",
+          "type": "string"
+        },
+        "type": {
+          "const": "outside_order.paid",
+          "description": "The event type."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "created_at",
+        "api_revision",
+        "data"
+      ],
+      "title": "Outside order paid event",
+      "type": "object"
+    },
+    "OutsideOrderPaidData": {
+      "additionalProperties": true,
+      "description": "An order paid outside Telegram was paid: a TON transfer or an xRocket invoice on the store's web page, or an order the merchant reported. Its buyer can now claim it in the bot with a one-time link (shown on the page, or returned by the signed endpoint that made it; never sent in a webhook or by the merchant API). Sent once per order.",
+      "properties": {
+        "amount": {
+          "description": "The amount paid, as a decimal string. Never in Telegram Stars.",
+          "type": "string"
+        },
+        "currency": {
+          "description": "The payment's currency, as recorded (TON for the web page).",
+          "type": "string"
+        },
+        "external_id": {
+          "description": "The merchant's own order id, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "description": "What the order delivers.",
+          "items": {
+            "$ref": "#/$defs/OutsideOrderLine"
+          },
+          "type": "array"
+        },
+        "outside_order_id": {
+          "description": "The outside order's id (oo_…).",
+          "type": "string"
+        },
+        "paid_at": {
+          "description": "When the payment was recorded (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "provider": {
+          "description": "Who took the money: ton, xrocket or external (the merchant reported it).",
+          "type": "string"
+        },
+        "source": {
+          "description": "How it was made: page (the store's web page) or signed (the store's outside-order endpoint).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "outside_order_id",
+        "source",
+        "provider",
+        "currency",
+        "amount",
+        "paid_at",
+        "items"
+      ],
+      "title": "Outside order paid",
+      "type": "object"
+    },
+    "OutsideOrderRefunded": {
+      "additionalProperties": true,
+      "description": "The money of an outside order went back to the buyer (reported by the merchant, or recorded by an admin): its claim link stops working, and a claimed order's files and keys are taken back. Sent once per outside order.",
+      "properties": {
+        "api_revision": {
+          "description": "The contract revision the payload follows.",
+          "examples": [
+            "2026-12-22"
+          ],
+          "type": "string"
+        },
+        "created_at": {
+          "description": "When the event happened (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/OutsideOrderRefundedData"
+        },
+        "id": {
+          "description": "The event id (a UUID), also sent as Shop-Webhook-Id.",
+          "format": "uuid",
+          "type": "string"
+        },
+        "type": {
+          "const": "outside_order.refunded",
+          "description": "The event type."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "created_at",
+        "api_revision",
+        "data"
+      ],
+      "title": "Outside order refunded event",
+      "type": "object"
+    },
+    "OutsideOrderRefundedData": {
+      "additionalProperties": true,
+      "description": "The money of an outside order went back to the buyer (reported by the merchant, or recorded by an admin): its claim link stops working, and a claimed order's files and keys are taken back. Sent once per outside order.",
+      "properties": {
+        "customer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Customer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The buyer. Present only when the endpoint was set up to include customer data."
+        },
+        "order_id": {
+          "description": "The Shop Bot order, if it was claimed.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "outside_order_id": {
+          "description": "The outside order's id (oo_…).",
+          "type": "string"
+        },
+        "refunded_at": {
+          "description": "When the refund was recorded (UTC).",
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "outside_order_id",
+        "refunded_at"
+      ],
+      "title": "Outside order refunded",
+      "type": "object"
+    },
     "StockLow": {
       "additionalProperties": true,
       "description": "A product that sells licence keys has this many keys left or fewer after a sale. Sent once per product for each sale that leaves it low.",
@@ -230,7 +810,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-11-16"
+            "2026-12-22"
           ],
           "type": "string"
         },
@@ -301,7 +881,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-11-16"
+            "2026-12-22"
           ],
           "type": "string"
         },
@@ -385,7 +965,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-11-16"
+            "2026-12-22"
           ],
           "type": "string"
         },
@@ -455,16 +1035,44 @@
       "$ref": "#/$defs/StockLow"
     },
     {
+      "$ref": "#/$defs/AccessGranted"
+    },
+    {
+      "$ref": "#/$defs/AccessRemoved"
+    },
+    {
+      "$ref": "#/$defs/AccessRightsLost"
+    },
+    {
+      "$ref": "#/$defs/AccessRightsRestored"
+    },
+    {
+      "$ref": "#/$defs/OutsideOrderPaid"
+    },
+    {
+      "$ref": "#/$defs/OutsideOrderClaimed"
+    },
+    {
+      "$ref": "#/$defs/OutsideOrderRefunded"
+    },
+    {
       "$ref": "#/$defs/WebhookTest"
     }
   ],
   "title": "Shop Bot merchant webhooks, v1",
-  "x-api-revision": "2026-11-16",
+  "x-api-revision": "2026-12-22",
   "x-event-types": [
     "order.paid",
     "order.refunded",
     "ticket.created",
     "stock.low",
+    "access.granted",
+    "access.removed",
+    "access.rights_lost",
+    "access.rights_restored",
+    "outside_order.paid",
+    "outside_order.claimed",
+    "outside_order.refunded",
     "webhook.test"
   ],
   "x-signature-headers": [

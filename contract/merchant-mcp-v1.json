@@ -3855,7 +3855,7 @@
                 "type": "boolean"
               },
               "rights_missing": {
-                "description": "What the bot lacks: invite, ban, admin (it is not an administrator) or chat (it cannot reach the chat).",
+                "description": "What stops the chat being sold: invite or ban (a right the bot lacks), admin (it is not an administrator), chat (it cannot reach the chat) or public (the chat has a public link, so anyone can join or read it without paying).",
                 "items": {
                   "type": "string"
                 },
@@ -3863,7 +3863,7 @@
                 "type": "array"
               },
               "rights_ok": {
-                "description": "The bot is an administrator that may invite users and ban users there.",
+                "description": "The bot is an administrator that may invite users and ban users there, and the chat is private.",
                 "title": "Rights Ok",
                 "type": "boolean"
               },

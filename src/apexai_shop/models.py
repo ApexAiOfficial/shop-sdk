@@ -1136,10 +1136,13 @@ class AccessChat(_Model):
     """``False`` once an admin unlinked it; its items and plans then sell nothing."""
     linked_at: Optional[datetime]
     rights_ok: bool
-    """The bot is an administrator that may invite and ban users there."""
+    """The bot is an administrator that may invite and ban users there, and the
+    chat is private."""
     rights_missing: List[str]
-    """What the bot lacks: ``invite``, ``ban``, ``admin`` (it is not an
-    administrator) or ``chat`` (it cannot reach the chat)."""
+    """What stops the chat being sold: ``invite`` or ``ban`` (a right the bot
+    lacks), ``admin`` (it is not an administrator), ``chat`` (it cannot reach
+    the chat) or ``public`` (the chat has a public link, so anyone can join or
+    read it without paying)."""
     sellable: bool
     """Linked and ``rights_ok``: the items and plans that give it may be bought now."""
     item_ids: List[int]

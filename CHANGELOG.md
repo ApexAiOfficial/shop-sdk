@@ -5,6 +5,38 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-20
+
+Follows the stores' staff roles (Shop Bot 0.15.0, merchant API revision 2026-12-23): the staff
+list, read only, under a new scope, `staff:read`. Every change is additive; a store before revision
+2026-12-23 has no staff roles and answers 404 (`NotFoundError`) for the new read.
+
+### Added
+
+- `shop.staff.list()` (`GET /staff`, `staff:read`), in `Shop` and `AsyncShop`: each staff
+  member's role (`manager`, `support` or `fulfilment`), the first name they gave Telegram and when
+  they joined (`StaffList`, `StaffEntry`). Never a Telegram id, and never the owners. A name is
+  untrusted data, listed in `untrusted_fields`.
+- `staff:read` comes with the store's scopes version 3: a Full token minted on Shop Bot 0.15.0 or
+  later holds it, and a custom token when the owner switches it on. A token minted before keeps
+  exactly the scopes it was minted with (a Full one, or one with `customers:read`, included), so
+  the store answers its `staff.list()` with 403 `insufficient_scope`, raised as
+  `PermissionDeniedError`.
+
+### Changed
+
+- The bundled contract copies move to revision 2026-12-23, Shop Bot 0.15.0's: they add the
+  store's `GET /staff` (`StaffList`, `StaffEntry`) and the MCP tool `list_staff` with its scope,
+  `staff:read`, to the earlier revisions' additions. The webhook contract changes only its revision
+  (`x-api-revision` and the payloads' `api_revision` examples): no event changed.
+
+### Documentation
+
+- README: `staff.list()` in the methods table, `staff:read` in the scopes table and the Full
+  preset, why a token minted before Shop Bot 0.15.0 is refused and what to mint instead, staff
+  names as untrusted data, and that staff are changed only in the store bot's chat (`/staff`).
+  `TokenInfo.scopes` says a stored token is never widened.
+
 ## [0.7.0] - 2026-12-20
 
 Follows the stores' merchant API through revision 2026-12-22: paid channel and group access

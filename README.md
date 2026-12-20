@@ -41,7 +41,7 @@ export SHOP_API_TOKEN="<the token the bot showed you>"
 ## Install
 
 ```sh
-pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.7.0"
+pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.8.0"
 ```
 
 ## Quickstart
@@ -146,9 +146,11 @@ asyncio.run(main())
 | `outside_orders.list(status=, limit=, cursor=)` / `outside_orders.iter(...)` | `GET /outside-orders` | `OutsideOrderPage` / `OutsideOrderRow`: orders paid outside Telegram, newest first; `status` is `all` (default) or one status. Never a claim link |
 | `outside_orders.get(outside_order_id)` | `GET /outside-orders/{outside_order_id}` | `OutsideOrderDetail`: whether its claim link still works (never the link) and the Shop Bot order once claimed |
 | `outside_payments.get()` | `GET /outside-payments` | `OutsidePayments`: whether the store's web page is on, which ways to pay are set up (never a secret), and the items priced outside Telegram |
+| `staff.list()` | `GET /staff` | `StaffList` / `StaffEntry`: each staff member's role (`manager`, `support` or `fulfilment`), the first name they gave Telegram and when they joined; never a Telegram id, never the owners. Read only: staff change in the store bot's chat (`/staff`) |
 
-`access_chats` needs a store on API revision 2026-12-20 or later, and `outside_orders` and
-`outside_payments` revision 2026-12-21; an older store answers 404 (`NotFoundError`). On a
+`access_chats` needs a store on API revision 2026-12-20 or later, `outside_orders` and
+`outside_payments` revision 2026-12-21, and `staff` revision 2026-12-23 or later (a store with staff
+roles, Shop Bot 0.15.0 or later); an older store answers 404 (`NotFoundError`). On a
 current store, an item or membership plan that admits buyers to a paid channel or group names
 it in `access_chat_id`, an order made from a claimed outside order carries its
 `outside_order_id`, and `reports.summary()` lists sales paid outside Telegram per currency in
@@ -175,7 +177,9 @@ Review titles and bodies and every field a buyer wrote on a custom order are
 untrusted data too (each page lists them in `untrusted_fields`). Reviews and
 custom orders never carry a buyer or order id. Paid channel and group titles and usernames
 come from Telegram, and an outside order's `external_id` and `refund_reason` come from the
-merchant's own site or the owner: untrusted data too (listed in `untrusted_fields`).
+merchant's own site or the owner: untrusted data too (listed in `untrusted_fields`). So is a
+staff member's `name`, the first name they gave Telegram. The staff list never carries a
+Telegram id.
 
 ## Scopes
 
@@ -204,6 +208,7 @@ shows them. A call without the scope it needs raises `PermissionDeniedError`
 | `reviews:write` | Publish, reject or hide reviews and set the store's response (`reviews.publish`, `withhold`, `respond`). Publishing a review, or a response, with a link or contact details needs the owner's approval |
 | `custom_orders:read` | Custom-order requests and their details (`custom_orders.list`, `iter`, `get`) |
 | `custom_orders:write` | Ask a custom order's buyer a question or reject the request; both message the buyer (`custom_orders.clarify`, `reject`). A text with a link or contact details needs the owner's approval |
+| `staff:read` | The staff list: each staff member's role, first name and join date, never a Telegram id (`staff.list`). Only a token minted on Shop Bot 0.15.0 or later can hold it. `customers:read` covers buyers, never staff |
 
 The bot offers four presets when a token is created, plus a custom set of scopes chosen one by one:
 - **Read-only:** `catalog:read`, `inventory:read`, `orders:read`, `reports:read`, `coupons:read`,
@@ -212,8 +217,8 @@ The bot offers four presets when a token is created, plus a custom set of scopes
   `customers:read`, coupon, catalog, review or custom-order writes, so a ticket's text cannot steer
   it into granting a discount or messaging other buyers.
 - **Catalog and stock:** Read-only plus the catalog, price and stock write scopes.
-- **Full:** every scope, including `customers:read`, coupon writes, broadcasts, review moderation
-  and custom-order replies.
+- **Full:** every scope, including `customers:read`, coupon writes, broadcasts, review moderation,
+  custom-order replies and `staff:read` (the staff list).
 
 A token minted before the store took changes through the API has no write scope: mint a new one for a
 job that changes the store. A token is never widened after it is minted, so one made before the review
@@ -221,6 +226,13 @@ and custom-order scopes existed lacks them: mint a new one for a job that reads 
 answers custom orders. Membership plans and version labels need only catalog scopes, so older tokens
 with those scopes can use them. Refunds are never available through the API, whatever the token; they
 stay in the store's chat and admin app.
+
+The store versions its presets: version 2 added the review and custom-order scopes, and version 3
+(Shop Bot 0.15.0) adds `staff:read` to Full. A token minted before Shop Bot 0.15.0 keeps exactly the
+scopes it was minted with, whatever its preset (a Full token, or one with `customers:read`, included),
+so `staff.list()` raises `PermissionDeniedError` (HTTP 403, code `insufficient_scope`) for it: mint a
+new Full token, or a custom one with `staff:read`, to read the staff. Staff are invited, changed and removed only by an owner in the store bot's private chat
+(`/staff`), never through the API.
 
 Further scopes arrive with the operations that need them. Give each token only
 the scopes the job needs.
@@ -442,7 +454,7 @@ write raises also carry its `idempotency_key` (see
 | Exception | When |
 | --- | --- |
 | `AuthenticationError` | 401: a missing or unknown token (`unauthorized`), or one the store issued that no longer works: `token_expired`, `token_revoked`, or `token_inactive` (its creator is no longer the store owner) |
-| `PermissionDeniedError` | 403: the token lacks the scope |
+| `PermissionDeniedError` | 403: the token lacks the scope (`insufficient_scope`); a token is never widened, so one minted before a scope existed lacks it |
 | `ApprovalRequiredError` | 403 `approval_required`: refused because the change needs the owner's approval; nothing was queued, so ask the owner to make it in the bot; `reasons` says why (a `PermissionDeniedError`). A `PendingApproval` result, by contrast, is queued and waits for the owner's Approve |
 | `ApprovalTimeoutError` | `PendingApproval.wait()` reached its timeout while the approval was still pending; the queued change may still be approved later |
 | `WritesDisabledError` | 403 `writes_disabled`: changes through the API are off for this store (a `PermissionDeniedError`) |

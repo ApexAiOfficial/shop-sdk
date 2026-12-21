@@ -64,7 +64,7 @@ def test_operation_table_matches_contract_paths(contract):
     in_contract = {(method, path) for method, path, _ in _operations(contract)}
     in_table = {(op.method, op.path) for op in OPERATIONS.values()}
     assert in_table == in_contract
-    assert len(OPERATIONS) == len(in_contract) == 65
+    assert len(OPERATIONS) == len(in_contract) == 66
 
 
 def test_operation_ids_match(contract):
@@ -319,6 +319,8 @@ def test_approval_only_writes_have_a_pending_202(contract):
     assert {"create_offer", "set_qty_tiers"} <= approval_only
     # Revision 2026-12-26: a more generous loyalty change waits for the owner; it never previews.
     assert "update_loyalty" in approval_only
+    # Revision 2026-12-27: a translation with a link or contact details waits for the owner; it never previews.
+    assert "set_item_translation" in approval_only
     assert "202" not in contract["paths"]["/offers/{offer_id}/end"]["post"]["responses"]
     for operation_id in approval_only:
         assert not confirmable(operation_id), operation_id
@@ -485,6 +487,8 @@ def test_mcp_contract_scopes_every_operation(contract):
     assert required["create_item"] == {"catalog:write", "pricing:write"}
     # Revision 2026-12-26: loyalty points take Stars off what buyers pay, so their terms are a price.
     assert required["update_loyalty"] == {"catalog:write", "pricing:write"}
+    # Revision 2026-12-27: a translation is catalog text, never a price.
+    assert required["set_item_translation"] == {"catalog:write"}
 
 
 def test_staff_read_is_the_staff_lists_scope_alone_and_staff_only_read(contract):
@@ -627,3 +631,42 @@ def test_the_loyalty_operation_takes_its_documented_terms(contract):
     assert {"200", "202", "423"} <= set(patch["responses"])
     assert "Needs pricing:write" in patch["description"]
     assert "switching on; while on, a higher rate, a larger share or a shorter hold" in patch["description"]
+
+
+def test_the_translation_method_names_its_scope():
+    """The translation write names its one scope in both clients, and exactly one method reaches it."""
+    reached = [
+        (source, cls, name, scopes)
+        for source, cls, name, operation_ids, scopes in _documented_methods()
+        if "set_item_translation" in operation_ids
+    ]
+    assert reached == [
+        ("client.py", "Items", "set_translation", {"catalog:write"}),
+        ("async_client.py", "AsyncItems", "set_translation", {"catalog:write"}),
+    ]
+
+
+def test_the_translation_operation_takes_its_documented_arguments(contract):
+    """``POST /items/{item_id}/translations`` takes a language, a nullable title, description and version, and
+    ``remove`` (default false: the client sends it only when true), refuses any other field, and answers the item."""
+    assert OPERATIONS["set_item_translation"] == (
+        "POST", "/items/{item_id}/translations", (), ("lang", "title", "description", "version", "remove"), True
+    )
+    schemas = contract["components"]["schemas"]
+    body = schemas["SetItemTranslation"]
+    assert body["additionalProperties"] is False and body["required"] == ["lang"]
+    assert body["properties"]["remove"]["default"] is False
+    assert {name for name, prop in body["properties"].items() if _nullable(prop)} == {
+        "title", "description", "version"
+    }
+    limits = {name: body["properties"][name]["anyOf"][0]["maxLength"] for name in ("title", "description")}
+    assert limits == {"title": 200, "description": 3500}
+    for name in ("ItemDetail", "Bundle"):
+        texts = schemas[name]["properties"]["translations"]
+        assert texts["type"] == "array" and _ref_name(texts["items"]) == "ItemTranslation"
+        assert "translations" not in schemas[name]["required"]
+    assert "translations" not in schemas["ItemSummary"]["properties"]
+    write = contract["paths"]["/items/{item_id}/translations"]["post"]
+    assert _ref_name(write["responses"]["200"]["content"]["application/json"]["schema"]) == "ItemAnswer"
+    assert "with current" in write["responses"]["409"]["description"]
+    assert "A text with a link or contact details waits for the owner's approval" in write["description"]

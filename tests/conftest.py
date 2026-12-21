@@ -13,7 +13,7 @@ from apexai_shop import AsyncShop, Shop
 
 BASE_URL = "https://your-store.example/api/merchant/v1/"
 #: The contract revision the bundled copies carry.
-API_REVISION = "2026-12-26"
+API_REVISION = "2026-12-27"
 TOKEN = "shp_test_SECRET_token_value_123"
 CONTRACT_PATH = Path(__file__).resolve().parent.parent / "contract" / "merchant-api-v1.json"
 
@@ -226,6 +226,25 @@ STOCK_ALERTS = {"item_id": 10, "title": "Guide", "waiting": 3, "out_of_stock": T
 #: order, spendable 14 days after the order is paid.
 LOYALTY = {"enabled": True, "rate": 5, "max_order_pct": 20, "hold_days": 14}
 
+#: Item 10's texts in the store's other languages (API revision 2026-12-27), by language code: a Spanish title and
+#: description, out of date since the original changed, and a German title whose description is the original's.
+TRANSLATIONS = [
+    {
+        "lang": "de",
+        "title": "Leitfaden",
+        "description": None,
+        "out_of_date": False,
+        "updated_at": "2026-12-27T09:30:00+00:00",
+    },
+    {
+        "lang": "es",
+        "title": "Guía",
+        "description": "Una guía.",
+        "out_of_date": True,
+        "updated_at": "2026-12-27T08:00:00+00:00",
+    },
+]
+
 MEMBERSHIP_PLAN = {
     "plan_id": 5,
     "title": "Club",
@@ -321,6 +340,7 @@ SAMPLES: Dict[str, Any] = {
         "publish_blocker": None,
         "version": "v1",
         "version_label": "2.1",
+        "translations": TRANSLATIONS,
     },
     "list_stock": {
         "data": [
@@ -611,6 +631,7 @@ SAMPLES.update(
 )
 SAMPLES["create_item"] = answer(result=dict(SAMPLES["get_item"], status="hidden"))
 SAMPLES["update_item"] = answer(result=dict(SAMPLES["get_item"], price_stars=250))
+SAMPLES["set_item_translation"] = answer(result=SAMPLES["get_item"])
 SAMPLES["create_bundle"] = answer(
     result=dict(SAMPLES["get_item"], id=11, delivery="bundle", stock=None, status="hidden")
 )
@@ -692,6 +713,7 @@ ROUTES = {
     ("POST", "/items/10/qty-tiers"): "set_qty_tiers",
     ("GET", "/items/10/stock-alerts"): "get_item_stock_alerts",
     ("PATCH", "/loyalty"): "update_loyalty",
+    ("POST", "/items/10/translations"): "set_item_translation",
 }
 
 PREFIX = "/api/merchant/v1"

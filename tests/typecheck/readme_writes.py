@@ -96,3 +96,21 @@ with Shop() as shop:
 
     count = shop.stock.alerts(42)
     print(count.waiting, "waiting;", "out of stock" if count.out_of_stock else "in stock")
+
+# --- loyalty points ----------------------------------------------------------
+
+from apexai_shop import Completed, PendingApproval, Shop, StoreSuspendedError
+
+with Shop() as shop:
+    print(shop.store().store.loyalty)                # None on a store before 0.18.0
+    try:
+        change = shop.loyalty.update(enabled=True, rate=5, max_order_pct=20, hold_days=14)
+    except StoreSuspendedError as exc:               # 423: more generous terms wait for the store
+        print(exc.code, exc.message)
+    else:
+        if isinstance(change, PendingApproval):      # more generous: the owner's Approve
+            print("waiting for the owner:", change.approval.reasons)
+        elif isinstance(change, Completed):          # less generous, or while off: applied
+            print("rate now", change.result.rate)
+
+    spent = shop.orders.get(100).loyalty_points      # Stars the order took off with points

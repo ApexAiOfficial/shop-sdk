@@ -64,7 +64,7 @@ def test_operation_table_matches_contract_paths(contract):
     in_contract = {(method, path) for method, path, _ in _operations(contract)}
     in_table = {(op.method, op.path) for op in OPERATIONS.values()}
     assert in_table == in_contract
-    assert len(OPERATIONS) == len(in_contract) == 64
+    assert len(OPERATIONS) == len(in_contract) == 65
 
 
 def test_operation_ids_match(contract):
@@ -317,6 +317,8 @@ def test_approval_only_writes_have_a_pending_202(contract):
     # Revision 2026-12-24: a new offer or new quantity tiers can wait for the owner;
     # ending an offer never does.
     assert {"create_offer", "set_qty_tiers"} <= approval_only
+    # Revision 2026-12-26: a more generous loyalty change waits for the owner; it never previews.
+    assert "update_loyalty" in approval_only
     assert "202" not in contract["paths"]["/offers/{offer_id}/end"]["post"]["responses"]
     for operation_id in approval_only:
         assert not confirmable(operation_id), operation_id
@@ -481,6 +483,8 @@ def test_mcp_contract_scopes_every_operation(contract):
     # Revision 2026-12-25: the back-in-stock count is a stock read; a free item is a price.
     assert required["get_item_stock_alerts"] == required["get_item_stock"] == {"inventory:read"}
     assert required["create_item"] == {"catalog:write", "pricing:write"}
+    # Revision 2026-12-26: loyalty points take Stars off what buyers pay, so their terms are a price.
+    assert required["update_loyalty"] == {"catalog:write", "pricing:write"}
 
 
 def test_staff_read_is_the_staff_lists_scope_alone_and_staff_only_read(contract):
@@ -586,3 +590,40 @@ def test_free_restock_operations_take_their_documented_parameters(contract):
     stock_alerts = contract["paths"]["/items/{item_id}/stock-alerts"]["get"]
     assert set(stock_alerts["responses"]) >= {"200", "403", "404"}
     assert "A count only: never who they are." in stock_alerts["description"]
+
+
+def test_every_loyalty_method_names_its_scopes():
+    """The loyalty write names both its scopes in both clients, and some method reaches it."""
+    seen = {source: set() for source in _CLIENT_SOURCES}
+    for source, cls, name, operation_ids, scopes in _documented_methods():
+        if "update_loyalty" in operation_ids:
+            assert scopes == {"catalog:write", "pricing:write"}, f"{source} {cls}.{name}"
+            seen[source].add("update_loyalty")
+    assert seen == {source: {"update_loyalty"} for source in _CLIENT_SOURCES}
+
+
+def test_the_loyalty_operation_takes_its_documented_terms(contract):
+    """``PATCH /loyalty`` takes the four terms, each nullable (null leaves it as it is), refuses any other field,
+    and answers the write envelope with the terms; ``GET /store`` carries them, optional for older stores."""
+    assert OPERATIONS["update_loyalty"] == (
+        "PATCH", "/loyalty", (), ("enabled", "rate", "max_order_pct", "hold_days"), True
+    )
+    schemas = contract["components"]["schemas"]
+    update, terms = schemas["UpdateLoyalty"], schemas["LoyaltyTerms"]
+    assert update["additionalProperties"] is False and not update.get("required")
+    assert set(update["properties"]) == set(terms["properties"]) == set(terms["required"])
+    for name in update["properties"]:
+        assert _nullable(update["properties"][name]), name
+    ranges = {name: (prop.get("minimum"), prop.get("maximum")) for name, prop in terms["properties"].items()}
+    assert ranges == {"enabled": (None, None), "rate": (1, 20), "max_order_pct": (1, 50), "hold_days": (0, 60)}
+    assert "one point is one Star off" in terms["description"] and "no cash value" in terms["description"]
+    store = schemas["StoreInfo"]
+    assert "loyalty" in store["properties"] and "loyalty" not in store["required"]
+    assert _nullable(store["properties"]["loyalty"])
+    order = schemas["OrderDetail"]["properties"]["loyalty_points"]
+    assert (order["type"], order["default"], order["minimum"]) == ("integer", 0, 0)
+    assert "loyalty_points" not in schemas["OrderSummary"]["properties"]
+    patch = contract["paths"]["/loyalty"]["patch"]
+    assert {"200", "202", "423"} <= set(patch["responses"])
+    assert "Needs pricing:write" in patch["description"]
+    assert "switching on; while on, a higher rate, a larger share or a shorter hold" in patch["description"]

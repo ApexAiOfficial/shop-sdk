@@ -231,4 +231,10 @@ OPERATIONS: Dict[str, Operation] = {
     "set_qty_tiers": Operation(
         "POST", "/items/{item_id}/qty-tiers", body=("tiers",), uses_idempotency_key=True
     ),
+    "update_loyalty": Operation(
+        "PATCH",
+        "/loyalty",
+        body=("enabled", "rate", "max_order_pct", "hold_days"),
+        uses_idempotency_key=True,
+    ),
 }

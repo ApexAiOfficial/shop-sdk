@@ -74,6 +74,8 @@ from .models import (
     KeysVoidAnswer,
     KeysVoided,
     MembershipPlanAnswer,
+    LoyaltyAnswer,
+    LoyaltyTerms,
     MembershipPlanList,
     MembershipPlanRow,
     OfferAnswer,
@@ -174,6 +176,7 @@ class AsyncShop:
         self.variants = AsyncVariants(self)
         self.coupons = AsyncCoupons(self)
         self.offers = AsyncOffers(self)
+        self.loyalty = AsyncLoyalty(self)
         self.stock = AsyncStock(self)
         self.orders = AsyncOrders(self)
         self.tickets = AsyncTickets(self)
@@ -1020,6 +1023,54 @@ class AsyncOffers(_AsyncResource):
             "end_offer",
             OfferAnswer,
             path_params={"offer_id": offer_id},
+            idempotency_key=idempotency_key,
+        )
+
+
+class AsyncLoyalty(_AsyncResource):
+    async def update(
+        self,
+        *,
+        enabled: Optional[bool] = None,
+        rate: Optional[int] = None,
+        max_order_pct: Optional[int] = None,
+        hold_days: Optional[int] = None,
+        idempotency_key: Optional[str] = None,
+    ) -> WriteResult[LoyaltyTerms]:
+        """Change the store's loyalty points (API revision 2026-12-26, Shop Bot 0.18.0).
+        One point is one Star off a later order in this store; points have no cash value.
+        ``None`` leaves a term as it is; set at least one, or the store answers 400
+        ``nothing_to_change`` (:class:`~apexai_shop.BadRequestError`).
+
+        - ``enabled``: on or off. Switching off stops new spending at once; points
+          already earned stay, and show again when loyalty is switched back on.
+        - ``rate``: points earned per 100 Stars charged, 1 to 20. Each order keeps the
+          rate in force when it was paid.
+        - ``max_order_pct``: the most of an order points may take off, 1 to 50 percent,
+          after every other discount, and never below 1 Star.
+        - ``hold_days``: days after an order is paid before its points can be spent,
+          0 to 60.
+
+        The store checks the ranges. A change that gives more away (switching on; while
+        on, a higher rate, a larger share or a shorter hold) changes nothing yet and
+        answers :class:`~apexai_shop.AsyncPendingApproval`: the store owner taps Approve in
+        Telegram. Every other change, and any change while loyalty stays off, is
+        direct: :class:`~apexai_shop.Completed` with the terms. A suspended store
+        refuses the more generous changes with
+        :class:`~apexai_shop.StoreSuspendedError` (423 ``store_suspended``); a store
+        older than API revision 2026-12-26 answers
+        :class:`~apexai_shop.NotFoundError`. Needs ``catalog:write`` and
+        ``pricing:write``.
+        """
+        return await self._shop._write(
+            "update_loyalty",
+            LoyaltyAnswer,
+            body={
+                "enabled": enabled,
+                "rate": rate,
+                "max_order_pct": max_order_pct,
+                "hold_days": hold_days,
+            },
             idempotency_key=idempotency_key,
         )
 

@@ -41,7 +41,7 @@ export SHOP_API_TOKEN="<the token the bot showed you>"
 ## Install
 
 ```sh
-pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.10.0"
+pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.11.0"
 ```
 
 ## Quickstart
@@ -87,7 +87,7 @@ asyncio.run(main())
 
 | Method | Endpoint | Returns |
 | --- | --- | --- |
-| `store()` | `GET /store` | `StoreResponse`: the store and this token (name, scopes, expiry); `store.features` says what the store does for its buyers: protected files, referral rewards at checkout, the cart reminder delay (`None` on a store before revision 2026-12-22) |
+| `store()` | `GET /store` | `StoreResponse`: the store and this token (name, scopes, expiry); `store.features` says what the store does for its buyers: protected files, referral rewards at checkout, the cart reminder delay (`None` on a store before revision 2026-12-22); `store.loyalty` holds the loyalty-points terms (`None` before revision 2026-12-26) |
 | `attention()` | `GET /attention` | `Attention`: payments for an operator, low stock, open tickets |
 | `approvals.get(approval_id)` | `GET /approvals/{approval_id}` | `Approval`: the final or pending outcome of a queued owner approval |
 | `categories.list(limit=, cursor=)` / `categories.iter()` | `GET /categories` | `CategoryPage` / `Category` |
@@ -102,7 +102,7 @@ asyncio.run(main())
 | `stock.void(item_id, confirmation=)` | `POST /items/{item_id}/keys/void` | `PendingApproval`: the store owner approves every void (`KeysVoided` once approved). A store not yet updated answers `ConfirmationRequired`, then `Completed` |
 | `stock.release(item_id, confirmation=)` | `POST /items/{item_id}/keys/release` | `ConfirmationRequired`, then `Completed` with `HoldsReleased` |
 | `orders.list(status=, since=, until=, buyer=, summary=, cursor=)` / `orders.iter(...)` | `GET /orders` | `OrderPage` / `OrderSummary` |
-| `orders.get(order_id)` | `GET /orders/{order_id}` | `OrderDetail` |
+| `orders.get(order_id)` | `GET /orders/{order_id}` | `OrderDetail`, with `loyalty_points`: the points the order spent |
 | `orders.restore_downloads(order_id, downloads=)` | `POST /orders/{order_id}/restore-downloads` | `Completed` with `DownloadsRestored` |
 | `tickets.list(include_closed=, limit=)` / `tickets.iter(...)` | `GET /tickets` | `TicketPage` / `TicketSummary` |
 | `tickets.get(ticket_id)` | `GET /tickets/{ticket_id}` | `TicketDetail` with the whole thread |
@@ -134,6 +134,7 @@ asyncio.run(main())
 | `offers.create(name, percent_off, scope, ends_at, starts_at=, units_cap=)` | `POST /offers` | `Completed` with the `OfferRow`, or `PendingApproval` when the sale takes the lowest price a buyer could reach under half (see [Sales and quantity discounts](#sales-and-quantity-discounts)) |
 | `offers.end(offer_id)` | `POST /offers/{offer_id}/end` | `Completed` with the ended `OfferRow` (`noop` for one already over); never waits for approval |
 | `items.set_qty_tiers(item_id, tiers)` | `POST /items/{item_id}/qty-tiers` | `Completed` with `QtyTiers`, or `PendingApproval` for deep tiers; `[]` clears them. `items.get()` shows them as `qty_tiers`, and the best live sale as `offer` |
+| `loyalty.update(enabled=, rate=, max_order_pct=, hold_days=)` | `PATCH /loyalty` | `Completed` with the `LoyaltyTerms`, or `PendingApproval` for a change that gives more away (see [Loyalty points](#loyalty-points)) |
 | `reviews.list(status=, item_id=, rating=, limit=, cursor=)` / `reviews.iter(...)` | `GET /reviews` | `ReviewPage` / `ReviewRow`; `status` is `queue` (default), `public`, `hidden`, `removed` or `all` |
 | `reviews.queue(item_id=, rating=, limit=)` | `GET /reviews?status=queue` | Every `ReviewRow` waiting for moderation, oldest first |
 | `reviews.get(review_id)` | `GET /reviews/{review_id}` | `ReviewDetail` with the store's response, the history (roles, never ids) and the item's `Rating` |
@@ -157,14 +158,16 @@ asyncio.run(main())
 `access_chats` needs a store on API revision 2026-12-20 or later, `outside_orders` and
 `outside_payments` revision 2026-12-21, `staff` revision 2026-12-23 or later (a store with staff
 roles, Shop Bot 0.15.0 or later), `offers` revision 2026-12-24 or later (with
-`items.set_qty_tiers`; Shop Bot 0.16.0), and `stock.alerts` revision 2026-12-25 or later (Shop
-Bot 0.17.0); an older store answers 404 (`NotFoundError`). On a
+`items.set_qty_tiers`; Shop Bot 0.16.0), `stock.alerts` revision 2026-12-25 or later (Shop
+Bot 0.17.0), and `loyalty.update` revision 2026-12-26 or later (Shop Bot 0.18.0); an older store
+answers 404 (`NotFoundError`). On a
 current store, an item or membership plan that admits buyers to a paid channel or group names
 it in `access_chat_id`, an item carries its best live sale in `offer` and its quantity
 discounts in `qty_tiers`, an order line carries `list_unit_price_stars` and `offer_id` (the
 price of one before a sale or tier lowered it, and the sale; both `None` on a line nothing
 lowered), an item carries `free` and `free_requires_news` and an order `free` (a free item a
-buyer claimed; `False` from an older store), an order made from a claimed outside order carries its
+buyer claimed; `False` from an older store), an order carries the `loyalty_points` it spent (0
+from an older store), an order made from a claimed outside order carries its
 `outside_order_id`, and `reports.summary()` lists sales paid outside Telegram per currency in
 `current.outside` and `previous.outside`. Amounts paid outside Telegram are exact decimal
 strings with their `currency` (TON on the store's own page, or what the merchant's site
@@ -214,7 +217,7 @@ shows them. A call without the scope it needs raises `PermissionDeniedError`
 | `reports:read` | Sales reports and what needs attention (`reports.summary`, `attention()`) |
 | `coupons:read` | Coupons and their uses (`coupons.list`, `coupons.iter`) |
 | `catalog:write` | Create, rename, show or hide, move and delete categories, items, variants and bundles; request product files; set an item's version label; switch membership plans on or off (`categories.*`, `items.create`, `update`, `move`, `delete`, `request_file`, `set_version_label`, `variants.*`, `bundles.*`, `membership_plans.set_active`) |
-| `pricing:write` | Prices: needed with `catalog:write` to create an item, variant or bundle or change its price (a price of 0, which makes an item free, included), to add an item to a bundle, for `items.reprice`, for `membership_plans.set_price` (a cut to under half needs the owner's approval), and to start or end a sale or set quantity discounts (`offers.create`, `offers.end`, `items.set_qty_tiers`). A cut to under half of the last 24 hours' price, measured at the lowest price a buyer could reach, or a bundle add that leaves the bundle under half of what its items sell for apart, needs the owner's approval |
+| `pricing:write` | Prices: needed with `catalog:write` to create an item, variant or bundle or change its price (a price of 0, which makes an item free, included), to add an item to a bundle, for `items.reprice`, for `membership_plans.set_price` (a cut to under half needs the owner's approval), to start or end a sale or set quantity discounts (`offers.create`, `offers.end`, `items.set_qty_tiers`), and to change loyalty points (`loyalty.update`; a more generous change needs the owner's approval). A cut to under half of the last 24 hours' price, measured at the lowest price a buyer could reach, or a bundle add that leaves the bundle under half of what its items sell for apart, needs the owner's approval |
 | `coupons:write` | Create coupons and change them (`coupons.create`, `coupons.update`). A large coupon (50% off or more, no limit, or more than 1,000 uses) needs the owner's approval |
 | `broadcasts:write` | Send broadcasts for owner approval and cancel broadcasts (`broadcasts.send`, `broadcasts.cancel`) |
 | `reviews:read` | Buyers' reviews, the moderation queue and each review's history (`reviews.list`, `iter`, `queue`, `get`) |
@@ -343,7 +346,7 @@ shown by `repr()`; `result.answer` holds the whole envelope as a pydantic model
 (`result.answer.model_dump(mode="json")`), id included, to return as data.
 
 **Owner approvals.** Broadcasts, deep price cuts (a new variant, a bundle add,
-a sale, quantity discounts or a cut to 0 included), large coupons, and ticket replies that
+a sale, quantity discounts or a cut to 0 included), more generous loyalty points, large coupons, and ticket replies that
 contain contact details can answer `PendingApproval`. The change is queued but is not made unless the
 store owner taps **Approve** in Telegram within 15 minutes; never report it
 as done from the 202 answer. Call `pending.wait(timeout=900, poll=2)` to poll
@@ -509,6 +512,57 @@ with Shop() as shop:
     print(count.waiting, "waiting;", "out of stock" if count.out_of_stock else "in stock")
 ```
 
+### Loyalty points
+
+A store on API revision 2026-12-26 or later (Shop Bot 0.18.0) can reward its buyers with points:
+every order paid in Telegram Stars earns them, and they come off a later order in the same store.
+**One point is one Star off. Points have no cash value:** they are never paid out, moved to another
+buyer or turned into Stars. `store().store.loyalty` reads the terms (`LoyaltyTerms`), and
+`loyalty.update()` changes them (`catalog:write` and `pricing:write`); `None` leaves a term as it
+is. Loyalty is off until switched on.
+
+| Term | Range | Meaning |
+| --- | --- | --- |
+| `enabled` | on or off | Off: nothing is earned or spent, and buyers see nothing of points |
+| `rate` | 1 to 20 | Points earned per 100 Stars charged. Each order keeps the rate in force when it was paid |
+| `max_order_pct` | 1 to 50 | The most of an order points may take off |
+| `hold_days` | 0 to 60 | Days after an order is paid before its points can be spent: time to refund it first |
+
+- **Points come off last,** after the sale, the quantity tier, the coupon or referral discount and
+  referral rewards, at most `max_order_pct` of what is left, and never below 1 Star. A free item
+  never earns or spends them, nor does an order paid outside Telegram.
+- **Every change that gives more away waits for the owner,** however small: switching on, and,
+  while on, a higher rate, a larger share or a shorter hold. It answers `PendingApproval`, and
+  nothing changes until the store owner taps Approve in Telegram; if the terms moved before then,
+  the approval ends `changed`. Every other change, and any change while loyalty stays off, is
+  direct: `Completed` with the terms. Switching on shows the owner every term.
+- **Switching off** stops new spending at once; points already earned stay, and show again when
+  loyalty is switched back on.
+- **A suspended store** refuses the more generous changes with `StoreSuspendedError` (423
+  `store_suspended`); the others go on.
+- **The store checks the ranges,** not the SDK: a term out of range answers 422 `invalid_request`
+  naming the field, and a call that sets no term 400 `nothing_to_change` (both `BadRequestError`).
+- **What an order spent:** `OrderDetail.loyalty_points` (0 for most orders); `total_stars` is
+  after them. The API never shows a buyer's balance.
+
+```python
+from apexai_shop import Completed, PendingApproval, Shop, StoreSuspendedError
+
+with Shop() as shop:
+    print(shop.store().store.loyalty)                # None on a store before 0.18.0
+    try:
+        change = shop.loyalty.update(enabled=True, rate=5, max_order_pct=20, hold_days=14)
+    except StoreSuspendedError as exc:               # 423: more generous terms wait for the store
+        print(exc.code, exc.message)
+    else:
+        if isinstance(change, PendingApproval):      # more generous: the owner's Approve
+            print("waiting for the owner:", change.approval.reasons)
+        elif isinstance(change, Completed):          # less generous, or while off: applied
+            print("rate now", change.result.rate)
+
+    spent = shop.orders.get(100).loyalty_points      # Stars the order took off with points
+```
+
 ### Product files
 
 The API never carries a file. `shop.items.request_file(item_id)` (with
@@ -647,6 +701,10 @@ def handle(raw_body: bytes, headers: dict) -> int:
   `order.paid` with `"free": true` and `total_stars` 0: no Stars were paid and it is no sale.
   Read it with `event.data.get("free")`; events sent before then have no `free` key, and a
   claim never has an `order.refunded`.
+- **Loyalty points on `order.paid` and `order.refunded`:** from revision 2026-12-26 both carry
+  `loyalty_points`: on `order.paid` the points the order spent (`total_stars` is after them), on
+  `order.refunded` the points the refund gave back to the buyer; 0 for most orders. Events sent
+  before then lack the key, so read it with `event.data.get("loyalty_points", 0)`.
 - The event schemas are in [`contract/merchant-webhooks-v1.json`](contract/merchant-webhooks-v1.json).
   A complete receiver is in [`examples/webhook_receiver.py`](examples/webhook_receiver.py).
 

@@ -5,6 +5,49 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20
+
+Follows the stores' merchant API through revision 2026-12-22: paid channel and group access
+(2026-12-20), selling outside Telegram (2026-12-21) and the store's features (2026-12-22). Every
+change is additive; the SDK still works against older stores, where the new reads answer 404
+(`NotFoundError`) and the new fields are `None` or empty.
+
+### Added
+
+- `shop.access_chats.list()` (`GET /access-chats`, `catalog:read`): every paid channel and
+  group the store linked, the bot's rights there (`rights_ok`, `rights_missing`), the items and
+  plans that admit to it, and member counts from the last check (`AccessChatList`,
+  `AccessChat`).
+- `shop.outside_orders.list()`, `iter()` and `get()` (`GET /outside-orders`,
+  `GET /outside-orders/{outside_order_id}`, `orders:read`): orders paid outside Telegram, with
+  their status, amount and currency as exact decimal text, lines, and whether the claim link
+  still works. The claim link itself is never returned (`OutsideOrderPage`, `OutsideOrderRow`,
+  `OutsideOrderDetail`, `OutsideOrderLine`).
+- `shop.outside_payments.get()` (`GET /outside-payments`, `catalog:read`): whether the store's
+  web page is on, which ways to pay are set up (never a secret or an address, only its hint),
+  and every item priced outside Telegram (`OutsidePayments`, `OutsidePrice`,
+  `OutsideSigningSecret`, `OutsideTon`, `OutsideXrocket`).
+- `StoreInfo.features` (`StoreFeatures`): protected files, referral rewards at checkout and
+  the cart reminder delay.
+- `ItemDetail.access_chat_id` and `MembershipPlanRow.access_chat_id`: the paid channel or group
+  the item or plan admits to. `OrderSummary.outside_order_id` and
+  `OrderDetail.outside_order_id`: the outside order a claimed order came from.
+  `Sales.outside` (`OutsideSales`): sales paid outside Telegram per currency, apart from Stars.
+- `AsyncShop` has the same resources.
+
+### Changed
+
+- The bundled contract copies follow the stores' contract at revision 2026-12-22, including
+  the webhook events `access.granted`, `access.removed`, `access.rights_lost`,
+  `access.rights_restored`, `outside_order.paid`, `outside_order.claimed` and
+  `outside_order.refunded`. `verify_webhook` needs no change for them.
+
+### Documentation
+
+- The README's methods, scopes and webhook sections cover the new reads and events, the
+  revisions they need, and the new untrusted fields: paid channel and group titles and
+  usernames, and an outside order's `external_id` and `refund_reason`.
+
 ## [0.6.0] - 2026-12-17
 
 Follows the stores' current merchant API (still revision 2026-11-16), which adds owner-only

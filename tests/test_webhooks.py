@@ -110,6 +110,10 @@ def test_the_event_model_covers_the_contract_envelope_and_every_event_type():
     contract = json.loads((pathlib.Path(__file__).parent.parent / "contract" / "merchant-webhooks-v1.json").read_text())
     defs = contract["$defs"]
     events = {name: schema for name, schema in defs.items() if set(schema.get("properties", {})) >= {"id", "type", "data"}}
-    assert set(contract["x-event-types"]) == {"order.paid", "order.refunded", "ticket.created", "stock.low", "webhook.test"}
+    assert set(contract["x-event-types"]) == {
+        "order.paid", "order.refunded", "ticket.created", "stock.low", "webhook.test",
+        "access.granted", "access.removed", "access.rights_lost", "access.rights_restored",
+        "outside_order.paid", "outside_order.claimed", "outside_order.refunded",
+    }
     for name, schema in events.items():
         assert set(schema["properties"]) == set(WebhookEvent.model_fields), name

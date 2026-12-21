@@ -11,7 +11,10 @@ import pytest
 from apexai_shop import AsyncShop, BadRequestError, ConnectionError, RateLimitError, Shop, models
 from conftest import BASE_URL, PREFIX, SAMPLES, TOKEN, make_async_shop, make_shop
 
-RESOURCES = ["approvals", "categories", "items", "stock", "orders", "payments", "reports"]
+RESOURCES = [
+    "approvals", "categories", "items", "stock", "orders", "payments", "reports",
+    "access_chats", "outside_orders", "outside_payments",
+]
 
 
 def _public_methods(obj):

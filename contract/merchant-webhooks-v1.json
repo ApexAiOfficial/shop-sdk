@@ -7,7 +7,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-25"
+            "2026-12-26"
           ],
           "type": "string"
         },
@@ -83,7 +83,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-25"
+            "2026-12-26"
           ],
           "type": "string"
         },
@@ -164,7 +164,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-25"
+            "2026-12-26"
           ],
           "type": "string"
         },
@@ -242,7 +242,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-25"
+            "2026-12-26"
           ],
           "type": "string"
         },
@@ -388,7 +388,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-25"
+            "2026-12-26"
           ],
           "type": "string"
         },
@@ -446,6 +446,11 @@
           },
           "type": "array"
         },
+        "loyalty_points": {
+          "description": "Loyalty points the order spent: one Star off each, after every other discount (total_stars is after them). 0 for most orders; absent from events sent before loyalty points existed.",
+          "minimum": 0,
+          "type": "integer"
+        },
         "order_id": {
           "description": "The order's id.",
           "type": "integer"
@@ -477,7 +482,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-25"
+            "2026-12-26"
           ],
           "type": "string"
         },
@@ -524,6 +529,11 @@
           ],
           "description": "The buyer. Present only when the endpoint was set up to include customer data."
         },
+        "loyalty_points": {
+          "description": "Loyalty points the order spent, which the refund gives back to the buyer. 0 for most orders; absent from events sent before loyalty points existed.",
+          "minimum": 0,
+          "type": "integer"
+        },
         "order_id": {
           "description": "The order's id.",
           "type": "integer"
@@ -554,7 +564,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-25"
+            "2026-12-26"
           ],
           "type": "string"
         },
@@ -656,7 +666,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-25"
+            "2026-12-26"
           ],
           "type": "string"
         },
@@ -751,7 +761,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-25"
+            "2026-12-26"
           ],
           "type": "string"
         },
@@ -829,7 +839,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-25"
+            "2026-12-26"
           ],
           "type": "string"
         },
@@ -900,7 +910,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-25"
+            "2026-12-26"
           ],
           "type": "string"
         },
@@ -984,7 +994,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-25"
+            "2026-12-26"
           ],
           "type": "string"
         },
@@ -1079,7 +1089,7 @@
     }
   ],
   "title": "Shop Bot merchant webhooks, v1",
-  "x-api-revision": "2026-12-25",
+  "x-api-revision": "2026-12-26",
   "x-event-types": [
     "order.paid",
     "order.refunded",

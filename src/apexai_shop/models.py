@@ -79,6 +79,8 @@ __all__ = [
     "KeyStageAnswer",
     "KeysVoidAnswer",
     "KeysVoided",
+    "LoyaltyAnswer",
+    "LoyaltyTerms",
     "MembershipPlanAnswer",
     "MembershipPlanList",
     "MembershipPlanRow",
@@ -175,6 +177,21 @@ class StoreFeatures(_Model):
     """Hours after which a forgotten cart is recalled to the buyer once; ``0`` means never."""
 
 
+class LoyaltyTerms(_Model):
+    """The store's loyalty points (API revision 2026-12-26): one point is one Star off a
+    later order here; points have no cash value. Change them with :meth:`loyalty.update`."""
+
+    enabled: bool
+    """Off: nothing is earned or spent, and buyers see nothing of points."""
+    rate: int
+    """Points earned per 100 Stars charged (1 to 20), at the rate in force when an order is paid."""
+    max_order_pct: int
+    """The most of an order points may take off, after every other discount (1 to 50
+    percent); a charge never goes below 1 Star."""
+    hold_days: int
+    """Days after an order is paid before the points it earned can be spent (0 to 60)."""
+
+
 class StoreInfo(_Model):
     name: str
     tier: str
@@ -184,6 +201,9 @@ class StoreInfo(_Model):
     features: Optional[StoreFeatures] = None
     """What the store does for its buyers; ``None`` from a store older than API
     revision 2026-12-22."""
+    loyalty: Optional[LoyaltyTerms] = None
+    """The loyalty-points terms; always present from API revision 2026-12-26, ``None``
+    from an older store."""
 
 
 class TokenInfo(_Model):
@@ -562,6 +582,10 @@ class OrderDetail(_Model):
     """A free item claimed in the bot (its ``total_stars`` is 0): no Stars charge, no
     sale, never refundable. Always ``False`` from a store older than API revision
     2026-12-25."""
+    loyalty_points: int = 0
+    """Loyalty points the order spent: one Star off each, after every other discount
+    (``total_stars`` is after them). ``0`` for most orders, and from a store older than
+    API revision 2026-12-26."""
 
 
 # --- support ---------------------------------------------------------------
@@ -1470,3 +1494,10 @@ class QtyTiers(_Model):
 
 class QtyTiersAnswer(WriteAnswer):
     result: Optional[QtyTiers]  # type: ignore[assignment]
+
+
+# --- loyalty points (API revision 2026-12-26) --------------------------------
+
+
+class LoyaltyAnswer(WriteAnswer):
+    result: Optional[LoyaltyTerms]  # type: ignore[assignment]

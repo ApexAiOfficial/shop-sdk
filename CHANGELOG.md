@@ -5,6 +5,46 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-20
+
+Follows the stores' loyalty points (Shop Bot 0.18.0, merchant API revision 2026-12-26): one write,
+the terms on the store, and the points an order spent. Every change is additive; a store before
+revision 2026-12-26 answers 404 (`NotFoundError`) for the new write, and `None` or 0 for the new
+fields.
+
+### Added
+
+- `shop.loyalty.update(enabled=, rate=, max_order_pct=, hold_days=)` (`PATCH /loyalty`,
+  `catalog:write` and `pricing:write`), in `Shop` and `AsyncShop`: switch the store's loyalty points
+  on or off, or change the rate (points per 100 Stars charged, 1 to 20), the most of an order they
+  may take off (1 to 50 percent, after every other discount, never below 1 Star) or the days an
+  order's points wait before they can be spent (0 to 60). `None` leaves a term as it is. One point
+  is one Star off a later order; points have no cash value. A change that gives more away
+  (switching on; while on, a higher rate, a larger share or a shorter hold) answers
+  `PendingApproval` and waits for the owner's Approve; every other change, and any change while
+  loyalty stays off, answers `Completed` with the terms. A suspended store refuses the more
+  generous changes: `StoreSuspendedError` (423 `store_suspended`). The SDK checks no range: the
+  store answers 422 `invalid_request` for a term out of range and 400 `nothing_to_change` for a
+  call that sets none, both raised as `BadRequestError`.
+- `LoyaltyTerms` and `LoyaltyAnswer` (the write's envelope), `StoreInfo.loyalty` (`None` from an
+  older store) and `OrderDetail.loyalty_points`, the points an order spent (0 for most orders, and
+  from an older store). Older payloads parse.
+
+### Changed
+
+- The bundled contract copies move to revision 2026-12-26, Shop Bot 0.18.0's: the new write and
+  its schemas, the terms on `GET /store`, `loyalty_points` on `GET /orders/{order_id}`,
+  `loyalty_points` on the `order.paid` and `order.refunded` webhooks (optional; absent from events
+  sent before loyalty points existed), and the MCP tool `update_loyalty` with its scope.
+
+### Documentation
+
+- README: `loyalty.update()`, the revision that serves it, a section on loyalty points with the
+  terms, the approval rule and a type-checked example, the scopes table, the owner approvals,
+  `OrderDetail.loyalty_points`, and `loyalty_points` on `order.paid` and `order.refunded` (read it
+  with `event.data.get("loyalty_points", 0)`). `verify_webhook` needs no change: `event.data` is the
+  contract's JSON.
+
 ## [0.10.0] - 2026-12-20
 
 Follows the stores' free items and back-in-stock alerts (Shop Bot 0.17.0, merchant API revision

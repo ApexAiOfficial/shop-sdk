@@ -1,5 +1,5 @@
 {
-  "api_revision": "2026-12-25",
+  "api_revision": "2026-12-26",
   "path": "/api/merchant/v1/mcp",
   "protocol_versions": [
     "2025-11-25",
@@ -68,6 +68,7 @@
     "update_category": "catalog:write",
     "update_coupon": "coupons:write",
     "update_item": "catalog:write",
+    "update_loyalty": "catalog:write",
     "update_variant": "catalog:write",
     "void_keys": "inventory:write",
     "withhold_review": "reviews:write"
@@ -81,7 +82,7 @@
         "readOnlyHint": true,
         "title": "Store and token"
       },
-      "description": "Get this store's identity and API contract revision.",
+      "description": "Get this store's identity, API contract revision and loyalty-points terms.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {},
@@ -91,6 +92,46 @@
       "name": "get_store",
       "outputSchema": {
         "$defs": {
+          "LoyaltyTerms": {
+            "additionalProperties": false,
+            "description": "The store's loyalty points: one point is one Star off a later order here; points have no cash value.",
+            "properties": {
+              "enabled": {
+                "description": "Off: nothing is earned or spent, and buyers see nothing of points.",
+                "title": "Enabled",
+                "type": "boolean"
+              },
+              "hold_days": {
+                "description": "Days after an order before the points it earned can be spent.",
+                "maximum": 60,
+                "minimum": 0,
+                "title": "Hold Days",
+                "type": "integer"
+              },
+              "max_order_pct": {
+                "description": "The most of an order points may take off, after every other discount (never below 1 Star).",
+                "maximum": 50,
+                "minimum": 1,
+                "title": "Max Order Pct",
+                "type": "integer"
+              },
+              "rate": {
+                "description": "Points earned per 100 Stars charged, at the rate in force when paid.",
+                "maximum": 20,
+                "minimum": 1,
+                "title": "Rate",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "enabled",
+              "rate",
+              "max_order_pct",
+              "hold_days"
+            ],
+            "title": "LoyaltyTerms",
+            "type": "object"
+          },
           "StoreFeatures": {
             "additionalProperties": false,
             "properties": {
@@ -140,6 +181,18 @@
                 ],
                 "default": null,
                 "description": "What this store does for its buyers, from its settings. Every store on revision 2026-12-22 or later sends it; a client reading an older store finds it missing."
+              },
+              "loyalty": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/LoyaltyTerms"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The loyalty-points terms (update_loyalty changes them); always present from 2026-12-26."
               },
               "name": {
                 "title": "Name",
@@ -1504,6 +1557,13 @@
           },
           "key_counts": {
             "$ref": "#/$defs/KeyCounts"
+          },
+          "loyalty_points": {
+            "default": 0,
+            "description": "Loyalty points the order spent: one Star off each, after every other discount.",
+            "minimum": 0,
+            "title": "Loyalty Points",
+            "type": "integer"
           },
           "outside_order_id": {
             "anyOf": [
@@ -16633,6 +16693,279 @@
         "type": "object"
       },
       "title": "Set quantity tiers"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Update loyalty points"
+      },
+      "description": "Change the store's loyalty points (null leaves a term as it is): switch them on or off; the rate, points per 100 Stars charged (1 to 20); the most of an order points may take off, after every other discount (1 to 50 percent; a charge never goes below 1 Star); and the days after an order before its points can be spent (0 to 60). One point is one Star off a later order here; points have no cash value. Needs pricing:write. Every change that lowers what buyers pay (switching on; while on, a higher rate, a larger share, a shorter hold) needs the owner's approval, and is refused while the store is suspended; the others are direct. Switching off stops new spending at once; points already earned stay and show again when switched on.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hold_days": {
+            "anyOf": [
+              {
+                "maximum": 60,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_order_pct": {
+            "anyOf": [
+              {
+                "maximum": 50,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "maximum": 20,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "update_loyalty",
+      "outputSchema": {
+        "$defs": {
+          "ApprovalInfo": {
+            "additionalProperties": false,
+            "properties": {
+              "expires_at": {
+                "description": "The owner's Approve must come before this; nothing changes until it does.",
+                "format": "date-time",
+                "title": "Expires At",
+                "type": "string"
+              },
+              "id": {
+                "description": "Check the outcome with get_approval (GET /approvals/{id}).",
+                "title": "Id",
+                "type": "integer"
+              },
+              "reasons": {
+                "description": "Why this change needs the store owner.",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Reasons",
+                "type": "array"
+              },
+              "status": {
+                "title": "Status",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "expires_at",
+              "reasons"
+            ],
+            "title": "ApprovalInfo",
+            "type": "object"
+          },
+          "ConfirmationInfo": {
+            "additionalProperties": false,
+            "properties": {
+              "expires_at": {
+                "format": "date-time",
+                "title": "Expires At",
+                "type": "string"
+              },
+              "id": {
+                "description": "Single use; pass it back as confirmation once the user agrees.",
+                "title": "Id",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "expires_at"
+            ],
+            "title": "ConfirmationInfo",
+            "type": "object"
+          },
+          "Effect": {
+            "additionalProperties": false,
+            "properties": {
+              "details": {
+                "additionalProperties": true,
+                "title": "Details",
+                "type": "object"
+              },
+              "summary": {
+                "description": "One line for the user: what the change does.",
+                "title": "Summary",
+                "type": "string"
+              }
+            },
+            "required": [
+              "summary",
+              "details"
+            ],
+            "title": "Effect",
+            "type": "object"
+          },
+          "LoyaltyTerms": {
+            "additionalProperties": false,
+            "description": "The store's loyalty points: one point is one Star off a later order here; points have no cash value.",
+            "properties": {
+              "enabled": {
+                "description": "Off: nothing is earned or spent, and buyers see nothing of points.",
+                "title": "Enabled",
+                "type": "boolean"
+              },
+              "hold_days": {
+                "description": "Days after an order before the points it earned can be spent.",
+                "maximum": 60,
+                "minimum": 0,
+                "title": "Hold Days",
+                "type": "integer"
+              },
+              "max_order_pct": {
+                "description": "The most of an order points may take off, after every other discount (never below 1 Star).",
+                "maximum": 50,
+                "minimum": 1,
+                "title": "Max Order Pct",
+                "type": "integer"
+              },
+              "rate": {
+                "description": "Points earned per 100 Stars charged, at the rate in force when paid.",
+                "maximum": 20,
+                "minimum": 1,
+                "title": "Rate",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "enabled",
+              "rate",
+              "max_order_pct",
+              "hold_days"
+            ],
+            "title": "LoyaltyTerms",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ApprovalInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ConfirmationInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effect": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Effect"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What to do next, for an agent.",
+            "title": "Next"
+          },
+          "noop": {
+            "description": "True when nothing needed to change.",
+            "title": "Noop",
+            "type": "boolean"
+          },
+          "replayed": {
+            "description": "True when this is the stored answer of an earlier identical request.",
+            "title": "Replayed",
+            "type": "boolean"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/LoyaltyTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "done",
+              "confirmation_required",
+              "pending_approval"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "replayed",
+          "noop",
+          "result",
+          "confirmation",
+          "approval",
+          "effect",
+          "next"
+        ],
+        "title": "LoyaltyAnswer",
+        "type": "object"
+      },
+      "title": "Update loyalty points"
     }
   ]
 }

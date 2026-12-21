@@ -13,7 +13,7 @@ from apexai_shop import AsyncShop, Shop
 
 BASE_URL = "https://your-store.example/api/merchant/v1/"
 #: The contract revision the bundled copies carry.
-API_REVISION = "2026-12-25"
+API_REVISION = "2026-12-26"
 TOKEN = "shp_test_SECRET_token_value_123"
 CONTRACT_PATH = Path(__file__).resolve().parent.parent / "contract" / "merchant-api-v1.json"
 
@@ -222,6 +222,10 @@ QTY_TIERS = [{"min_qty": 3, "percent_off": 10}, {"min_qty": 5, "percent_off": 20
 #: The back-in-stock count (API revision 2026-12-25): how many buyers wait for a notice, never who.
 STOCK_ALERTS = {"item_id": 10, "title": "Guide", "waiting": 3, "out_of_stock": True}
 
+#: The store's loyalty-points terms (API revision 2026-12-26): on, 5 points per 100 Stars charged, at most 20% of an
+#: order, spendable 14 days after the order is paid.
+LOYALTY = {"enabled": True, "rate": 5, "max_order_pct": 20, "hold_days": 14}
+
 MEMBERSHIP_PLAN = {
     "plan_id": 5,
     "title": "Club",
@@ -269,6 +273,7 @@ SAMPLES: Dict[str, Any] = {
         "store": {
             "name": "Demo Store", "tier": "business", "currency": "XTR",
             "features": {"protected_files": True, "referral_rewards_at_checkout": False, "cart_reminder_after_hours": 24},
+            "loyalty": LOYALTY,
         },
         "token": {
             "id": 7,
@@ -601,6 +606,7 @@ SAMPLES.update(
         "end_offer": answer(result=dict(OFFER, status="ended", ended_at="2026-12-25T10:00:00Z")),
         "set_qty_tiers": answer(result={"item_id": 10, "qty_tiers": QTY_TIERS}),
         "get_item_stock_alerts": STOCK_ALERTS,
+        "update_loyalty": answer(result=LOYALTY),
     }
 )
 SAMPLES["create_item"] = answer(result=dict(SAMPLES["get_item"], status="hidden"))
@@ -685,6 +691,7 @@ ROUTES = {
     ("POST", "/offers/7/end"): "end_offer",
     ("POST", "/items/10/qty-tiers"): "set_qty_tiers",
     ("GET", "/items/10/stock-alerts"): "get_item_stock_alerts",
+    ("PATCH", "/loyalty"): "update_loyalty",
 }
 
 PREFIX = "/api/merchant/v1"

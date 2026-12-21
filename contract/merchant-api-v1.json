@@ -3918,6 +3918,134 @@
         "title": "KeysVoided",
         "type": "object"
       },
+      "LoyaltyAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfirmationInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effect": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Effect"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What to do next, for an agent.",
+            "title": "Next"
+          },
+          "noop": {
+            "description": "True when nothing needed to change.",
+            "title": "Noop",
+            "type": "boolean"
+          },
+          "replayed": {
+            "description": "True when this is the stored answer of an earlier identical request.",
+            "title": "Replayed",
+            "type": "boolean"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoyaltyTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "done",
+              "confirmation_required",
+              "pending_approval"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "replayed",
+          "noop",
+          "result",
+          "confirmation",
+          "approval",
+          "effect",
+          "next"
+        ],
+        "title": "LoyaltyAnswer",
+        "type": "object"
+      },
+      "LoyaltyTerms": {
+        "additionalProperties": false,
+        "description": "The store's loyalty points: one point is one Star off a later order here; points have no cash value.",
+        "properties": {
+          "enabled": {
+            "description": "Off: nothing is earned or spent, and buyers see nothing of points.",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "hold_days": {
+            "description": "Days after an order before the points it earned can be spent.",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Hold Days",
+            "type": "integer"
+          },
+          "max_order_pct": {
+            "description": "The most of an order points may take off, after every other discount (never below 1 Star).",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Max Order Pct",
+            "type": "integer"
+          },
+          "rate": {
+            "description": "Points earned per 100 Stars charged, at the rate in force when paid.",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Rate",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "rate",
+          "max_order_pct",
+          "hold_days"
+        ],
+        "title": "LoyaltyTerms",
+        "type": "object"
+      },
       "MembershipPlanAnswer": {
         "additionalProperties": false,
         "properties": {
@@ -4677,6 +4805,13 @@
           },
           "key_counts": {
             "$ref": "#/components/schemas/KeyCounts"
+          },
+          "loyalty_points": {
+            "default": 0,
+            "description": "Loyalty points the order spent: one Star off each, after every other discount.",
+            "minimum": 0.0,
+            "title": "Loyalty Points",
+            "type": "integer"
           },
           "outside_order_id": {
             "anyOf": [
@@ -7690,6 +7825,17 @@
             ],
             "description": "What this store does for its buyers, from its settings. Every store on revision 2026-12-22 or later sends it; a client reading an older store finds it missing."
           },
+          "loyalty": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoyaltyTerms"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The loyalty-points terms (update_loyalty changes them); always present from 2026-12-26."
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -8436,6 +8582,67 @@
           }
         },
         "title": "UpdateItem",
+        "type": "object"
+      },
+      "UpdateLoyalty": {
+        "additionalProperties": false,
+        "description": "Null (or absent) leaves a term as it is; set at least one. A change that lowers what buyers pay waits for the\nowner's approval (202).",
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "hold_days": {
+            "anyOf": [
+              {
+                "maximum": 60.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Days after an order before its points can be spent.",
+            "title": "Hold Days"
+          },
+          "max_order_pct": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The most of an order points may take off, after every other discount.",
+            "title": "Max Order Pct"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Points per 100 Stars charged.",
+            "title": "Rate"
+          }
+        },
+        "title": "UpdateLoyalty",
         "type": "object"
       },
       "UpdateVariant": {
@@ -14027,6 +14234,161 @@
           }
         ],
         "summary": "Set Version Label"
+      }
+    },
+    "/loyalty": {
+      "patch": {
+        "description": "Switch the store's loyalty points on or off, or change their rate, the most of an order they may take off, or how many days an order's points wait before they can be spent. Needs pricing:write. A change that lowers what buyers pay (switching on; while on, a higher rate, a larger share or a shorter hold) waits for the owner's approval (202); the others are direct.",
+        "operationId": "update_loyalty",
+        "parameters": [
+          {
+            "description": "Optional: 16 to 64 letters, digits, - or _. A retry with the same key and body replays the first answer for 24 hours; the same key with another body is 422.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z0-9_-]{16,64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional: 16 to 64 letters, digits, - or _. A retry with the same key and body replays the first answer for 24 hours; the same key with another body is 422.",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLoyalty"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltyAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltyAnswer"
+                }
+              }
+            },
+            "description": "pending_approval: nothing changed yet; the store owner must tap Approve in Telegram within 15 minutes (check get_approval)."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No token or an unknown one (unauthorized); token_expired, token_revoked, or token_inactive (its creator is no longer the store owner)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "insufficient_scope or writes_disabled."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "No such object."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "changed (with a fresh preview), conflict (with current), already_exists, confirmation_invalid, open_bot_chat_first, or idempotency_in_progress."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "A body or header that does not match the contract (invalid_request), or idempotency_key_reused."
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "store_suspended: the store is suspended."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "rate_limited or daily_cap; wait for Retry-After seconds."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Update Loyalty Points"
       }
     },
     "/membership-plans": {

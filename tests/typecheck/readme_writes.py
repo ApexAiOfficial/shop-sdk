@@ -62,3 +62,21 @@ def wait_for_approval(pending: PendingApproval[object]) -> models.Approval:
 
 async def wait_for_approval_async(pending: AsyncPendingApproval[object]) -> models.Approval:
     return await pending.wait(timeout=900, poll=2)
+
+# --- sales and quantity discounts --------------------------------------------
+
+from datetime import datetime, timedelta, timezone
+
+from apexai_shop import Completed, PendingApproval, Shop, models
+
+with Shop() as shop:
+    ends = datetime.now(timezone.utc) + timedelta(days=3)
+    sale = shop.offers.create("Spring sale", 20, "cat:4", ends, units_cap=100)
+    if isinstance(sale, PendingApproval):            # deep: waits for the owner's Approve
+        print("waiting for the owner:", sale.approval.reasons)
+    elif isinstance(sale, Completed):
+        print("on sale until", sale.result.ends_at)
+
+    shop.items.set_qty_tiers(42, [models.QtyTierIn(min_qty=3, percent_off=10)])
+    for offer in shop.offers.iter():                 # live and upcoming
+        print(offer.id, offer.status, offer.units_sold, offer.discount_stars)

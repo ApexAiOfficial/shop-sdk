@@ -13,7 +13,7 @@ from conftest import BASE_URL, PREFIX, SAMPLES, TOKEN, make_async_shop, make_sho
 
 RESOURCES = [
     "approvals", "categories", "items", "stock", "orders", "payments", "reports",
-    "access_chats", "outside_orders", "outside_payments",
+    "access_chats", "outside_orders", "outside_payments", "offers",
 ]
 
 

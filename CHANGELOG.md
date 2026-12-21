@@ -5,6 +5,60 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-20
+
+Follows the stores' timed sales and quantity discounts (Shop Bot 0.16.0, merchant API revision
+2026-12-24): three writes and two reads, and the fields that show what a sale did. Every change is
+additive; a store before revision 2026-12-24 answers 404 (`NotFoundError`) for the new operations,
+and the new fields are `None` or empty from it.
+
+### Added
+
+- `shop.offers.list()`, `iter()` and `get()` (`GET /offers`, `GET /offers/{offer_id}`,
+  `catalog:read`): the store's timed sales, live and upcoming ones (`status="current"`, the
+  default) or every offer (`"all"`), with their terms, status (`live`, `upcoming`, `ended`,
+  `expired`), the units sold, held by open checkouts and left under the cap, and the Stars they
+  took off list prices (`OfferPage`, `OfferRow`, `OfferDetail`). An offer's `name` is merchant text
+  shown to buyers: untrusted data, listed in `untrusted_fields`.
+- `shop.offers.create()` and `shop.offers.end()` (`POST /offers`, `POST /offers/{offer_id}/end`,
+  `catalog:write` and `pricing:write`): start a percent off one item, one category or the whole
+  store until a date, optionally for the first units only; end one now, or cancel one not started
+  (`OfferAnswer`). Ending only raises prices, so it never waits for approval.
+- `shop.items.set_qty_tiers()` (`POST /items/{item_id}/qty-tiers`, `catalog:write` and
+  `pricing:write`): up to three quantity discounts per item, or `[]` to clear them (`QtyTierIn`
+  in, `QtyTiers` and `QtyTiersAnswer` out). The tiers `items.get()` returns can be sent back.
+- `ItemDetail.offer` (`ItemOffer`: the best live sale and what one unit costs at it) and
+  `ItemDetail.qty_tiers` (`QtyTier`), also on `Bundle`; `OrderLine.list_unit_price_stars` and
+  `OrderLine.offer_id`, `None` on a line nothing lowered. All optional: older payloads parse.
+- All of it in `Shop` and `AsyncShop`; a deep sale or deep tiers answer `PendingApproval`
+  (`AsyncPendingApproval`), the same result every measured price write answers.
+
+### Changed
+
+- **Every price write is measured at the lowest price a buyer could reach**: the best offer live
+  or still to come, the item's top quantity tier and the deepest coupon a buyer could use. A cut
+  under half of a price's 24-hour reference, or a bundle under half of what its items sell for
+  apart, waits for the owner's Approve. The docstrings of `items.update()`, `items.reprice()`,
+  `variants.add()`, `variants.update()`, `bundles.update()`, `coupons.create()` and
+  `coupons.update()` say so; the async twins of `items.reprice()` and `variants.update()` now
+  carry the sync text too.
+- The `variants.add()` docstring said the variant is added hidden; as the contract says, the store
+  adds it switched on, last in its list.
+- A suspended store also refuses a new offer and deeper quantity tiers: 423 `store_suspended`,
+  raised as `StoreSuspendedError`. Ending an offer and clearing or lowering tiers go on.
+- The bundled contract copies move to revision 2026-12-24, Shop Bot 0.16.0's: the five operations
+  and their schemas, `offer` and `qty_tiers` on items and bundles, `list_unit_price_stars` and
+  `offer_id` on order lines and on the lines of the `order.paid` webhook (optional and nullable
+  there; events sent before sales existed lack them), and the MCP tools with their scopes. The
+  coupon descriptions name the measure.
+
+### Documentation
+
+- README: the five methods, the revision that serves them, a section on sales and quantity
+  discounts (offers never stack, a unit never below 1 Star, what is never discounted, the measure,
+  approvals, suspension) with a type-checked example, the scopes table, the 423 error, and the
+  `order.paid` line fields. `verify_webhook` needs no change: `event.data` is the contract's JSON.
+
 ## [0.8.0] - 2026-12-20
 
 Follows the stores' staff roles (Shop Bot 0.15.0, merchant API revision 2026-12-23): the staff

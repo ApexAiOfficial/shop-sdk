@@ -57,6 +57,8 @@ OPERATIONS: Dict[str, Operation] = {
     "get_outside_order": Operation("GET", "/outside-orders/{outside_order_id}"),
     "get_outside_payments": Operation("GET", "/outside-payments"),
     "list_staff": Operation("GET", "/staff"),
+    "list_offers": Operation("GET", "/offers", ("status", "limit", "cursor")),
+    "get_offer": Operation("GET", "/offers/{offer_id}"),
     # --- writes ------------------------------------------------------------
     "send_broadcast": Operation(
         "POST", "/broadcasts", body=("text",), uses_idempotency_key=True
@@ -217,5 +219,15 @@ OPERATIONS: Dict[str, Operation] = {
     ),
     "set_version_label": Operation(
         "POST", "/items/{item_id}/version-label", body=("label",), uses_idempotency_key=True
+    ),
+    "create_offer": Operation(
+        "POST",
+        "/offers",
+        body=("name", "percent_off", "scope", "starts_at", "ends_at", "units_cap"),
+        uses_idempotency_key=True,
+    ),
+    "end_offer": Operation("POST", "/offers/{offer_id}/end", uses_idempotency_key=True),
+    "set_qty_tiers": Operation(
+        "POST", "/items/{item_id}/qty-tiers", body=("tiers",), uses_idempotency_key=True
     ),
 }

@@ -571,11 +571,3 @@ def test_the_readme_and_changelog_name_the_offers_and_their_revision():
     assert "API revision 2026-12-24" in entry and "Shop Bot 0.16.0" in entry
     for name in ("offers.list()", "offers.create()", "offers.end()", "items.set_qty_tiers()", "StoreSuspendedError"):
         assert name in entry, name
-
-
-def test_the_version_is_0_9_0():
-    import apexai_shop
-
-    assert apexai_shop.__version__ == "0.9.0"
-    assert 'version = "0.9.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert "shop-sdk@v0.9.0" in (ROOT / "README.md").read_text(encoding="utf-8")

@@ -130,6 +130,7 @@ __all__ = [
     "StaffEntry",
     "StaffList",
     "StagedImport",
+    "StockAlertCount",
     "StockCounts",
     "StockDetail",
     "StockHolds",
@@ -339,6 +340,13 @@ class ItemDetail(_Model):
     qty_tiers: List[QtyTier] = Field(default_factory=list)
     """Quantity discounts, by quantity (:meth:`items.set_qty_tiers`); empty when
     none, and always empty from a store older than API revision 2026-12-24."""
+    free: bool = False
+    """The price is 0: buyers claim the item in the store's bot with Get it free, once
+    each. It is never sold and never revenue, and offers, quantity tiers and coupons
+    never touch it. Always ``False`` from a store older than API revision 2026-12-25."""
+    free_requires_news: bool = False
+    """While the item is free, claiming it turns on the buyer's news and offers (they
+    are asked first). Set with :meth:`items.update`; ``False`` from an older store."""
 
 
 class Bundle(ItemDetail):
@@ -439,6 +447,18 @@ class StockDetail(_Model):
     low: bool
 
 
+class StockAlertCount(_Model):
+    """How many buyers asked to be told when an item is back in stock (API revision
+    2026-12-25): a count, never who."""
+
+    item_id: int
+    title: str
+    waiting: int
+    """Buyers waiting for a back-in-stock notice. The store never names or lists them."""
+    out_of_stock: bool
+    """No key to take, or every variant switched off, now."""
+
+
 # --- orders ----------------------------------------------------------------
 
 
@@ -455,6 +475,10 @@ class OrderSummary(_Model):
     """The outside order (:meth:`outside_orders.get`) this order was claimed from
     when it was paid outside Telegram (its ``total_stars`` is then 0), or ``None``
     for a Stars order and from a store older than API revision 2026-12-21."""
+    free: bool = False
+    """A free item claimed in the bot (its ``total_stars`` is 0): no Stars charge, no
+    sale, never refundable. Always ``False`` from a store older than API revision
+    2026-12-25."""
 
 
 class OrderTotals(_Model):
@@ -534,6 +558,10 @@ class OrderDetail(_Model):
     """The outside order this order was claimed from when it was paid outside
     Telegram (its ``total_stars`` is then 0), or ``None`` for a Stars order and
     from a store older than API revision 2026-12-21."""
+    free: bool = False
+    """A free item claimed in the bot (its ``total_stars`` is 0): no Stars charge, no
+    sale, never refundable. Always ``False`` from a store older than API revision
+    2026-12-25."""
 
 
 # --- support ---------------------------------------------------------------

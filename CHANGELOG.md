@@ -5,6 +5,47 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-20
+
+Follows the stores' free items and back-in-stock alerts (Shop Bot 0.17.0, merchant API revision
+2026-12-25): one read, a price of 0 in the item writes, and the fields that mark a free item and its
+claims. Every change is additive; a store before revision 2026-12-25 answers 404 (`NotFoundError`)
+for the new read, refuses a price of 0 and `free_requires_news`, and sends none of the new fields.
+
+### Added
+
+- `shop.stock.alerts(item_id)` (`GET /items/{item_id}/stock-alerts`, `inventory:read`), in `Shop`
+  and `AsyncShop`: how many buyers wait for a back-in-stock notice, and whether the item is out of
+  stock now (`StockAlertCount`). A count, never who: the store never names or lists them.
+- `items.create()` takes `free_requires_news` (sent only when true, the store's default being
+  false) and `items.update()` takes `free_requires_news` (no `version` needed on its own): while
+  the item is free, claiming it turns on the buyer's news and offers, after they agree.
+- `ItemDetail.free` and `ItemDetail.free_requires_news` (also on `Bundle`), `OrderSummary.free`
+  and `OrderDetail.free`. All default to `False`: older payloads parse.
+
+### Changed
+
+- **A price of 0 makes an item free:** `items.create()` and `items.update()` accept
+  `price_stars=0`. Buyers claim a free item in the store's bot with Get it free, once each (at most
+  20 claims per buyer in 24 hours); it is never sold, never refundable, and offers, quantity tiers
+  and coupons never touch it. Only a store owner makes an item free, and a token acts as the owner
+  who created it. An item that cannot be free (a bundle, an item with variants, one that admits to
+  a paid chat, a members-only one) answers 400 `not_free`, raised as `BadRequestError` with that
+  `code`. A cut to 0 is a price cut like any other: it takes the price under half, so it answers
+  `PendingApproval`. The docstrings of both methods say so.
+- The bundled contract copies move to revision 2026-12-25, Shop Bot 0.17.0's: the new read and
+  its schema, the free fields on items, bundles and orders, a price minimum of 0 and
+  `free_requires_news` in the item writes, `not_free` among the 400 reasons, `free` on the
+  `order.paid` webhook (optional; a claim sends one with `total_stars` 0), and the MCP tool
+  `get_item_stock_alerts` with its scope.
+
+### Documentation
+
+- README: `stock.alerts()`, the item writes' new argument, the revision that serves them, a
+  section on free items and back-in-stock alerts with a type-checked example, the scopes table,
+  `not_free` among the 400 codes, and `free` on `order.paid`. `verify_webhook` needs no change:
+  `event.data` is the contract's JSON.
+
 ## [0.9.0] - 2026-12-20
 
 Follows the stores' timed sales and quantity discounts (Shop Bot 0.16.0, merchant API revision

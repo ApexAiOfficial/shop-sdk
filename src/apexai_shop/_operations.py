@@ -59,6 +59,7 @@ OPERATIONS: Dict[str, Operation] = {
     "list_staff": Operation("GET", "/staff"),
     "list_offers": Operation("GET", "/offers", ("status", "limit", "cursor")),
     "get_offer": Operation("GET", "/offers/{offer_id}"),
+    "get_item_stock_alerts": Operation("GET", "/items/{item_id}/stock-alerts"),
     # --- writes ------------------------------------------------------------
     "send_broadcast": Operation(
         "POST", "/broadcasts", body=("text",), uses_idempotency_key=True
@@ -94,13 +95,13 @@ OPERATIONS: Dict[str, Operation] = {
     "create_item": Operation(
         "POST",
         "/items",
-        body=("category_id", "title", "description", "price_stars"),
+        body=("category_id", "title", "description", "price_stars", "free_requires_news"),
         uses_idempotency_key=True,
     ),
     "update_item": Operation(
         "PATCH",
         "/items/{item_id}",
-        body=("version", "title", "description", "price_stars", "active"),
+        body=("version", "title", "description", "price_stars", "active", "free_requires_news"),
         uses_idempotency_key=True,
     ),
     "move_item": Operation(

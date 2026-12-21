@@ -7,7 +7,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-24"
+            "2026-12-25"
           ],
           "type": "string"
         },
@@ -83,7 +83,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-24"
+            "2026-12-25"
           ],
           "type": "string"
         },
@@ -164,7 +164,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-24"
+            "2026-12-25"
           ],
           "type": "string"
         },
@@ -242,7 +242,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-24"
+            "2026-12-25"
           ],
           "type": "string"
         },
@@ -383,12 +383,12 @@
     },
     "OrderPaid": {
       "additionalProperties": true,
-      "description": "An order was paid in Telegram Stars. Sent once per order.",
+      "description": "An order was paid in Telegram Stars, or a free item was claimed (free is true). Sent once per order.",
       "properties": {
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-24"
+            "2026-12-25"
           ],
           "type": "string"
         },
@@ -422,7 +422,7 @@
     },
     "OrderPaidData": {
       "additionalProperties": true,
-      "description": "An order was paid in Telegram Stars. Sent once per order.",
+      "description": "An order was paid in Telegram Stars, or a free item was claimed (free is true). Sent once per order.",
       "properties": {
         "customer": {
           "anyOf": [
@@ -434,6 +434,10 @@
             }
           ],
           "description": "The buyer. Present only when the endpoint was set up to include customer data."
+        },
+        "free": {
+          "description": "A free item claimed in the bot: total_stars is 0, no Stars were paid, and it is no sale.",
+          "type": "boolean"
         },
         "items": {
           "description": "The order's lines.",
@@ -447,7 +451,7 @@
           "type": "integer"
         },
         "paid_at": {
-          "description": "When the payment was made (UTC).",
+          "description": "When the payment was made, or the free item claimed (UTC).",
           "format": "date-time",
           "type": "string"
         },
@@ -473,7 +477,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-24"
+            "2026-12-25"
           ],
           "type": "string"
         },
@@ -550,7 +554,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-24"
+            "2026-12-25"
           ],
           "type": "string"
         },
@@ -652,7 +656,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-24"
+            "2026-12-25"
           ],
           "type": "string"
         },
@@ -747,7 +751,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-24"
+            "2026-12-25"
           ],
           "type": "string"
         },
@@ -825,7 +829,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-24"
+            "2026-12-25"
           ],
           "type": "string"
         },
@@ -896,7 +900,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-24"
+            "2026-12-25"
           ],
           "type": "string"
         },
@@ -980,7 +984,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-24"
+            "2026-12-25"
           ],
           "type": "string"
         },
@@ -1075,7 +1079,7 @@
     }
   ],
   "title": "Shop Bot merchant webhooks, v1",
-  "x-api-revision": "2026-12-24",
+  "x-api-revision": "2026-12-25",
   "x-event-types": [
     "order.paid",
     "order.refunded",

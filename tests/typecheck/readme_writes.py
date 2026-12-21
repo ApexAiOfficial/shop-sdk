@@ -80,3 +80,19 @@ with Shop() as shop:
     shop.items.set_qty_tiers(42, [models.QtyTierIn(min_qty=3, percent_off=10)])
     for offer in shop.offers.iter():                 # live and upcoming
         print(offer.id, offer.status, offer.units_sold, offer.discount_stars)
+
+# --- free items and back-in-stock alerts -------------------------------------
+
+from apexai_shop import BadRequestError, Completed, Shop
+
+with Shop() as shop:
+    try:
+        made = shop.items.create(4, "Starter guide", 0, free_requires_news=True)
+    except BadRequestError as exc:                   # not_free: this item cannot be free
+        print(exc.code, exc.message)
+    else:
+        if isinstance(made, Completed):              # hidden until it can deliver and is published
+            print("free:", made.result.free)
+
+    count = shop.stock.alerts(42)
+    print(count.waiting, "waiting;", "out of stock" if count.out_of_stock else "in stock")

@@ -56,6 +56,7 @@ OPERATIONS: Dict[str, Operation] = {
     "list_outside_orders": Operation("GET", "/outside-orders", ("status", "limit", "cursor")),
     "get_outside_order": Operation("GET", "/outside-orders/{outside_order_id}"),
     "get_outside_payments": Operation("GET", "/outside-payments"),
+    "list_staff": Operation("GET", "/staff"),
     # --- writes ------------------------------------------------------------
     "send_broadcast": Operation(
         "POST", "/broadcasts", body=("text",), uses_idempotency_key=True

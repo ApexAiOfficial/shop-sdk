@@ -64,7 +64,7 @@ def test_operation_table_matches_contract_paths(contract):
     in_contract = {(method, path) for method, path, _ in _operations(contract)}
     in_table = {(op.method, op.path) for op in OPERATIONS.values()}
     assert in_table == in_contract
-    assert len(OPERATIONS) == len(in_contract) == 57
+    assert len(OPERATIONS) == len(in_contract) == 58
 
 
 def test_operation_ids_match(contract):
@@ -464,6 +464,17 @@ def test_mcp_contract_scopes_every_operation(contract):
     assert required["set_membership_price"] == {"catalog:write", "pricing:write"}
     assert required["list_access_chats"] == required["get_outside_payments"] == {"catalog:read"}
     assert required["list_outside_orders"] == required["get_outside_order"] == {"orders:read"}
+    assert required["list_staff"] == {"staff:read"}
+
+
+def test_staff_read_is_the_staff_lists_scope_alone_and_staff_only_read(contract):
+    """Scopes version 3 (Shop Bot 0.15.0) adds ``staff:read`` for the staff list and nothing else;
+    staff are invited, changed and removed only in the store bot's chat, so no route writes them."""
+    required = _required_scopes(contract, _mcp_contract())
+    assert {op for op, needs in required.items() if "staff:read" in needs} == {"list_staff"}
+    staff_routes = {path: set(methods) for path, methods in contract["paths"].items() if "staff" in path}
+    assert staff_routes == {"/staff": {"get"}}
+    assert OPERATIONS["list_staff"] == ("GET", "/staff", (), (), False)
 
 
 def test_docstring_scopes_match_the_contracts(contract):

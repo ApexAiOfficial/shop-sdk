@@ -589,6 +589,18 @@
               }
             ]
           },
+          "free": {
+            "default": false,
+            "description": "Price 0: buyers claim it in the bot with Get it free, once each; never sold, never revenue.",
+            "title": "Free",
+            "type": "boolean"
+          },
+          "free_requires_news": {
+            "default": false,
+            "description": "While it is free: claiming it turns on the buyer's news (they are told first). Set with update_item.",
+            "title": "Free Requires News",
+            "type": "boolean"
+          },
           "has_photo": {
             "title": "Has Photo",
             "type": "boolean"
@@ -1674,9 +1686,16 @@
             "title": "Description",
             "type": "string"
           },
+          "free_requires_news": {
+            "default": false,
+            "description": "While it is free: claiming it turns on the buyer's news, and they are told so first.",
+            "title": "Free Requires News",
+            "type": "boolean"
+          },
           "price_stars": {
+            "description": "0 makes it free: buyers claim it in the bot, once each (400 not_free in a members-only category).",
             "maximum": 100000.0,
-            "minimum": 1.0,
+            "minimum": 0.0,
             "title": "Price Stars",
             "type": "integer"
           },
@@ -2997,6 +3016,18 @@
                 "type": "null"
               }
             ]
+          },
+          "free": {
+            "default": false,
+            "description": "Price 0: buyers claim it in the bot with Get it free, once each; never sold, never revenue.",
+            "title": "Free",
+            "type": "boolean"
+          },
+          "free_requires_news": {
+            "default": false,
+            "description": "While it is free: claiming it turns on the buyer's news (they are told first). Set with update_item.",
+            "title": "Free Requires News",
+            "type": "boolean"
           },
           "has_photo": {
             "title": "Has Photo",
@@ -4620,6 +4651,12 @@
             "title": "Created At",
             "type": "string"
           },
+          "free": {
+            "default": false,
+            "description": "A free item claimed in the bot (its total_stars is 0): no Stars charge, no sale, never refundable.",
+            "title": "Free",
+            "type": "boolean"
+          },
           "grants": {
             "items": {
               "$ref": "#/components/schemas/OrderGrant"
@@ -4923,6 +4960,12 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "free": {
+            "default": false,
+            "description": "A free item claimed in the bot (its total_stars is 0): no Stars charge, no sale, never refundable.",
+            "title": "Free",
+            "type": "boolean"
           },
           "id": {
             "title": "Id",
@@ -7387,6 +7430,37 @@
         "title": "StagedImport",
         "type": "object"
       },
+      "StockAlertCount": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "title": "Item Id",
+            "type": "integer"
+          },
+          "out_of_stock": {
+            "description": "No key to take, or every variant switched off, now.",
+            "title": "Out Of Stock",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "waiting": {
+            "description": "Buyers waiting for a back-in-stock notice: a count, never who.",
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "title",
+          "waiting",
+          "out_of_stock"
+        ],
+        "title": "StockAlertCount",
+        "type": "object"
+      },
       "StockCounts": {
         "additionalProperties": false,
         "properties": {
@@ -8306,18 +8380,30 @@
             ],
             "title": "Description"
           },
+          "free_requires_news": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "While it is free: claiming it turns on the buyer's news, and they are told so first.",
+            "title": "Free Requires News"
+          },
           "price_stars": {
             "anyOf": [
               {
                 "maximum": 100000.0,
-                "minimum": 1.0,
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Needs pricing:write. A cut to under half of the price of the last 24 hours needs the owner's approval.",
+            "description": "Needs pricing:write. A cut to under half of the price of the last 24 hours needs the owner's approval. 0 makes the item free (400 not_free for a bundle, an item with variants, one that admits to a paid chat, or a members-only one).",
             "title": "Price Stars"
           },
           "title": {
@@ -9222,7 +9308,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -9368,7 +9454,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -9523,7 +9609,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -9689,7 +9775,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -9947,7 +10033,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -10113,7 +10199,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -10286,7 +10372,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -10442,7 +10528,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -10738,7 +10824,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -10907,7 +10993,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -11288,7 +11374,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -11454,7 +11540,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -11696,7 +11782,7 @@
         "summary": "List Items"
       },
       "post": {
-        "description": "Create an item, hidden until it has something to deliver (a file sent to the bot, or licence keys) and is published. Needs pricing:write as well as catalog:write.",
+        "description": "Create an item, hidden until it has something to deliver (a file sent to the bot, or licence keys) and is published. Needs pricing:write as well as catalog:write. A price of 0 makes it free.",
         "operationId": "create_item",
         "parameters": [
           {
@@ -11758,7 +11844,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -11946,7 +12032,7 @@
         "summary": "Get Item"
       },
       "patch": {
-        "description": "Edit an item's title, description or price with the version get_item returned, or publish or hide it. A value it already has is not a change: a retry of an edit that went through answers noop.",
+        "description": "Edit an item's title, description or price with the version get_item returned, publish or hide it, or set free_requires_news. A price of 0 makes the item free where it may be (400 not_free otherwise). A value it already has is not a change: a retry of an edit that went through answers noop.",
         "operationId": "update_item",
         "parameters": [
           {
@@ -12019,7 +12105,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -12192,7 +12278,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -12355,7 +12441,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -12684,7 +12770,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -13004,7 +13090,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -13160,7 +13246,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -13326,7 +13412,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -13514,6 +13600,103 @@
         "summary": "Get Item Stock"
       }
     },
+    "/items/{item_id}/stock-alerts": {
+      "get": {
+        "description": "How many buyers asked to be told when the item is back in stock, and whether it is out of stock now. A count only: never who they are.",
+        "operationId": "get_item_stock_alerts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Item Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockAlertCount"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A cursor from another list or edited, or a window out of range."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No token or an unknown one (unauthorized); token_expired, token_revoked, or token_inactive (its creator is no longer the store owner)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The token lacks the scope this operation needs."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such item."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequest"
+                }
+              }
+            },
+            "description": "A parameter does not match the contract."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too many requests; wait for Retry-After seconds."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Get Item Stock Alerts"
+      }
+    },
     "/items/{item_id}/variants": {
       "post": {
         "description": "Add a variant (a licence tier, say) to a file item, switched on and last in its list. Needs pricing:write as well as catalog:write.",
@@ -13589,7 +13772,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -13755,7 +13938,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -13995,7 +14178,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -14161,7 +14344,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -14433,7 +14616,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -14676,7 +14859,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -15752,7 +15935,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -16180,7 +16363,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -16346,7 +16529,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -16512,7 +16695,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -17125,7 +17308,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {
@@ -17457,7 +17640,7 @@
                 }
               }
             },
-            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, no_subscribers, invalid_arguments, invalid_request)."
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
           },
           "401": {
             "content": {

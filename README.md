@@ -41,7 +41,7 @@ export SHOP_API_TOKEN="<the token the bot showed you>"
 ## Install
 
 ```sh
-pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.9.0"
+pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.10.0"
 ```
 
 ## Quickstart
@@ -95,6 +95,7 @@ asyncio.run(main())
 | `items.get(item_id)` | `GET /items/{item_id}` | `ItemDetail` |
 | `stock.list(limit=, cursor=)` / `stock.iter()` | `GET /stock` | `StockPage` / `StockLevel` |
 | `stock.item(item_id)` | `GET /items/{item_id}/stock` | `StockDetail`: counts, holds and voidable stock, never key text |
+| `stock.alerts(item_id)` | `GET /items/{item_id}/stock-alerts` | `StockAlertCount`: how many buyers wait for a back-in-stock notice (`waiting`) and whether the item is out of stock now: a count, never who |
 | `stock.stage(item_id, keys_text)` | `POST /items/{item_id}/keys/stage` | `Completed` with `KeyStage` counts and a staged-import id |
 | `stock.commit(item_id, staged_import, enable_key_delivery=)` | `POST /items/{item_id}/keys/commit` | `Completed` with `KeyImport` counts |
 | `stock.import_keys(item_id, text=... or path=..., enable_key_delivery=)` | stage + commit in safe batches | `KeyImportSummary` with per-batch and total counts |
@@ -113,8 +114,8 @@ asyncio.run(main())
 | `categories.update(category_id, title=, active=)` | `PATCH /categories/{category_id}` | `Completed` with the `Category`, or `PendingApproval` when the text it sets holds contact details |
 | `categories.move(category_id, to_index)` | `POST /categories/{category_id}/move` | `Completed` with `CategoryMoved` |
 | `categories.delete(category_id, confirmation=)` | `POST /categories/{category_id}/delete` | `ConfirmationRequired`, then `Completed` with `CategoryDeleted` |
-| `items.create(category_id, title, price_stars, description=)` | `POST /items` | `Completed` with the new, hidden `ItemDetail`, or `PendingApproval` when the text it sets holds contact details |
-| `items.update(item_id, version=, title=, description=, price_stars=, active=)` | `PATCH /items/{item_id}` | `Completed` with the `ItemDetail`, or `PendingApproval` when the text it sets holds contact details |
+| `items.create(category_id, title, price_stars, description=, free_requires_news=)` | `POST /items` | `Completed` with the new, hidden `ItemDetail`, or `PendingApproval` when the text it sets holds contact details. A price of 0 makes a free item (see [Free items and back-in-stock alerts](#free-items-and-back-in-stock-alerts)) |
+| `items.update(item_id, version=, title=, description=, price_stars=, active=, free_requires_news=)` | `PATCH /items/{item_id}` | `Completed` with the `ItemDetail`, or `PendingApproval` when the text it sets holds contact details or the price is a deep cut (a cut to 0 included) |
 | `items.move(item_id, to_index)` | `POST /items/{item_id}/move` | `Completed` with `ItemMoved` |
 | `items.delete(item_id, confirmation=)` | `POST /items/{item_id}/delete` | `ConfirmationRequired`, then `Completed` with `ItemDeleted` |
 | `items.request_file(item_id, variant_id=)` | `POST /items/{item_id}/file-request` | `Completed` with `FileRequested`; sends the owner a new Telegram prompt |
@@ -155,13 +156,15 @@ asyncio.run(main())
 
 `access_chats` needs a store on API revision 2026-12-20 or later, `outside_orders` and
 `outside_payments` revision 2026-12-21, `staff` revision 2026-12-23 or later (a store with staff
-roles, Shop Bot 0.15.0 or later), and `offers` revision 2026-12-24 or later (with
-`items.set_qty_tiers`; Shop Bot 0.16.0); an older store answers 404 (`NotFoundError`). On a
+roles, Shop Bot 0.15.0 or later), `offers` revision 2026-12-24 or later (with
+`items.set_qty_tiers`; Shop Bot 0.16.0), and `stock.alerts` revision 2026-12-25 or later (Shop
+Bot 0.17.0); an older store answers 404 (`NotFoundError`). On a
 current store, an item or membership plan that admits buyers to a paid channel or group names
 it in `access_chat_id`, an item carries its best live sale in `offer` and its quantity
 discounts in `qty_tiers`, an order line carries `list_unit_price_stars` and `offer_id` (the
 price of one before a sale or tier lowered it, and the sale; both `None` on a line nothing
-lowered), an order made from a claimed outside order carries its
+lowered), an item carries `free` and `free_requires_news` and an order `free` (a free item a
+buyer claimed; `False` from an older store), an order made from a claimed outside order carries its
 `outside_order_id`, and `reports.summary()` lists sales paid outside Telegram per currency in
 `current.outside` and `previous.outside`. Amounts paid outside Telegram are exact decimal
 strings with their `currency` (TON on the store's own page, or what the merchant's site
@@ -201,7 +204,7 @@ shows them. A call without the scope it needs raises `PermissionDeniedError`
 | --- | --- |
 | (any token) | `store()`: the store and the token itself |
 | `catalog:read` | Categories, items, membership plans, paid channels and groups, how the store sells outside Telegram, and timed sales (`categories`, `items`, `membership_plans.list`, `get`, `access_chats.list`, `outside_payments.get`, `offers.list`, `iter`, `get`) |
-| `inventory:read` | Licence-key stock levels (`stock`) |
+| `inventory:read` | Licence-key stock levels and the back-in-stock count (`stock.list`, `iter`, `item`, `alerts`) |
 | `inventory:write` | Stage, import, withdraw and release licence-key stock (`stock.stage`, `commit`, `import_keys`, `void`, `release`) |
 | `orders:read` | Orders, order details, open payments and orders paid outside Telegram (`orders`, `payments`, `outside_orders`) |
 | `customers:read` | Buyer Telegram user ids in orders and tickets, and the `buyer=` filter. Without it, buyer ids are `None` |
@@ -211,7 +214,7 @@ shows them. A call without the scope it needs raises `PermissionDeniedError`
 | `reports:read` | Sales reports and what needs attention (`reports.summary`, `attention()`) |
 | `coupons:read` | Coupons and their uses (`coupons.list`, `coupons.iter`) |
 | `catalog:write` | Create, rename, show or hide, move and delete categories, items, variants and bundles; request product files; set an item's version label; switch membership plans on or off (`categories.*`, `items.create`, `update`, `move`, `delete`, `request_file`, `set_version_label`, `variants.*`, `bundles.*`, `membership_plans.set_active`) |
-| `pricing:write` | Prices: needed with `catalog:write` to create an item, variant or bundle or change its price, to add an item to a bundle, for `items.reprice`, for `membership_plans.set_price` (a cut to under half needs the owner's approval), and to start or end a sale or set quantity discounts (`offers.create`, `offers.end`, `items.set_qty_tiers`). A cut to under half of the last 24 hours' price, measured at the lowest price a buyer could reach, or a bundle add that leaves the bundle under half of what its items sell for apart, needs the owner's approval |
+| `pricing:write` | Prices: needed with `catalog:write` to create an item, variant or bundle or change its price (a price of 0, which makes an item free, included), to add an item to a bundle, for `items.reprice`, for `membership_plans.set_price` (a cut to under half needs the owner's approval), and to start or end a sale or set quantity discounts (`offers.create`, `offers.end`, `items.set_qty_tiers`). A cut to under half of the last 24 hours' price, measured at the lowest price a buyer could reach, or a bundle add that leaves the bundle under half of what its items sell for apart, needs the owner's approval |
 | `coupons:write` | Create coupons and change them (`coupons.create`, `coupons.update`). A large coupon (50% off or more, no limit, or more than 1,000 uses) needs the owner's approval |
 | `broadcasts:write` | Send broadcasts for owner approval and cancel broadcasts (`broadcasts.send`, `broadcasts.cancel`) |
 | `reviews:read` | Buyers' reviews, the moderation queue and each review's history (`reviews.list`, `iter`, `queue`, `get`) |
@@ -340,7 +343,7 @@ shown by `repr()`; `result.answer` holds the whole envelope as a pydantic model
 (`result.answer.model_dump(mode="json")`), id included, to return as data.
 
 **Owner approvals.** Broadcasts, deep price cuts (a new variant, a bundle add,
-a sale or quantity discounts included), large coupons, and ticket replies that
+a sale, quantity discounts or a cut to 0 included), large coupons, and ticket replies that
 contain contact details can answer `PendingApproval`. The change is queued but is not made unless the
 store owner taps **Approve** in Telegram within 15 minutes; never report it
 as done from the 202 answer. Call `pending.wait(timeout=900, poll=2)` to poll
@@ -464,6 +467,48 @@ with Shop() as shop:
 
 An offer's `name` is shown to buyers as written; read back, it is untrusted data.
 
+### Free items and back-in-stock alerts
+
+A store on API revision 2026-12-25 or later (Shop Bot 0.17.0) can give items away, and tells
+buyers who asked when an item is back in stock.
+
+- **A price of 0 makes an item free.** Buyers claim it in the store's bot with **Get it free**,
+  once each, at most 20 claims per buyer in 24 hours, and get it as they would a paid order. It
+  is never sold, never revenue and never refundable: it is never in a cart, and offers, quantity
+  tiers and coupons never touch it. `ItemDetail.free` says so, and a claim makes an order with
+  `free` true and `total_stars` 0.
+- **Only a store owner makes an item free.** A token acts as the owner who created it, and any
+  other actor's price of 0 answers 400 `not_free`. Raising a free item's price is an ordinary raise,
+  whoever makes it: direct, and the item sells again.
+- **Some items cannot be free:** a bundle, an item with variants, one that admits to a paid chat
+  and a members-only one answer 400 `not_free` (`BadRequestError`), whose message says why.
+- **A cut to 0 is a price cut like any other.** It takes the price under half, so
+  `items.update()` answers `PendingApproval` until the store owner taps Approve. Creating an item
+  at 0 cuts nothing.
+- **`free_requires_news`:** claiming the item turns on the buyer's news and offers, after they
+  agree. Set it with `items.create()`, or with `items.update(item_id, free_requires_news=True)`,
+  which needs no `version`.
+- **Back-in-stock alerts:** when an item has run out, buyers can ask in the bot to be told. Once
+  it is back each gets one notice, which names no price. `stock.alerts(item_id)`
+  (`inventory:read`) answers how many wait and whether the item is out of stock now: a count,
+  never who.
+
+```python
+from apexai_shop import BadRequestError, Completed, Shop
+
+with Shop() as shop:
+    try:
+        made = shop.items.create(4, "Starter guide", 0, free_requires_news=True)
+    except BadRequestError as exc:                   # not_free: this item cannot be free
+        print(exc.code, exc.message)
+    else:
+        if isinstance(made, Completed):              # hidden until it can deliver and is published
+            print("free:", made.result.free)
+
+    count = shop.stock.alerts(42)
+    print(count.waiting, "waiting;", "out of stock" if count.out_of_stock else "in stock")
+```
+
 ### Product files
 
 The API never carries a file. `shop.items.request_file(item_id)` (with
@@ -514,7 +559,7 @@ write raises also carry its `idempotency_key` (see
 | `ApprovalTimeoutError` | `PendingApproval.wait()` reached its timeout while the approval was still pending; the queued change may still be approved later |
 | `WritesDisabledError` | 403 `writes_disabled`: changes through the API are off for this store (a `PermissionDeniedError`) |
 | `NotFoundError` | 404: no such item, order or category. `membership_plans.get` raises it without a 404 for an unknown plan id (it reads the plan list; `status` is `None`, `code` is `not_found`) |
-| `BadRequestError` | 400 or 422: a parameter was refused (for writes also `nothing_to_change`, `not_empty`, `idempotency_key_reused`); `fields` names the offending parameters |
+| `BadRequestError` | 400 or 422: a parameter was refused (for writes also `nothing_to_change`, `not_empty`, `not_free`, `idempotency_key_reused`); `fields` names the offending parameters |
 | `ConflictError` | 409: the change conflicts with the store as it is now; for `conflict`, `current` holds the current object |
 | `WrongStateError` | 409 `wrong_state`: the review or custom order is not in a state this change applies to; `current` or, for a custom order, `current_status` says where it is now (a `ConflictError`) |
 | `NotPublishableError` | 409 `not_publishable`: the review was withdrawn (its order refunded or its buyer forgotten) and can never be published (a `ConflictError`) |
@@ -598,6 +643,10 @@ def handle(raw_body: bytes, headers: dict) -> int:
   carries `list_unit_price_stars` and `offer_id`, the price of one before a sale or quantity
   discount lowered it and the sale (both `None` when nothing lowered the line). Events sent
   before then lack both keys, so read them with `line.get("offer_id")`.
+- **Free claims on `order.paid`:** from revision 2026-12-25 the claim of a free item sends one
+  `order.paid` with `"free": true` and `total_stars` 0: no Stars were paid and it is no sale.
+  Read it with `event.data.get("free")`; events sent before then have no `free` key, and a
+  claim never has an `order.refunded`.
 - The event schemas are in [`contract/merchant-webhooks-v1.json`](contract/merchant-webhooks-v1.json).
   A complete receiver is in [`examples/webhook_receiver.py`](examples/webhook_receiver.py).
 

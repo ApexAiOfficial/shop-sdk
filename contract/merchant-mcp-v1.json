@@ -1,5 +1,5 @@
 {
-  "api_revision": "2026-12-24",
+  "api_revision": "2026-12-25",
   "path": "/api/merchant/v1/mcp",
   "protocol_versions": [
     "2025-11-25",
@@ -24,6 +24,7 @@
     "get_custom_order": "custom_orders:read",
     "get_item": "catalog:read",
     "get_item_stock": "inventory:read",
+    "get_item_stock_alerts": "inventory:read",
     "get_offer": "catalog:read",
     "get_order": "orders:read",
     "get_outside_order": "orders:read",
@@ -788,6 +789,18 @@
               }
             ]
           },
+          "free": {
+            "default": false,
+            "description": "Price 0: buyers claim it in the bot with Get it free, once each; never sold, never revenue.",
+            "title": "Free",
+            "type": "boolean"
+          },
+          "free_requires_news": {
+            "default": false,
+            "description": "While it is free: claiming it turns on the buyer's news (they are told first). Set with update_item.",
+            "title": "Free Requires News",
+            "type": "boolean"
+          },
           "has_photo": {
             "title": "Has Photo",
             "type": "boolean"
@@ -1119,6 +1132,12 @@
                 "format": "date-time",
                 "title": "Created At",
                 "type": "string"
+              },
+              "free": {
+                "default": false,
+                "description": "A free item claimed in the bot (its total_stars is 0): no Stars charge, no sale, never refundable.",
+                "title": "Free",
+                "type": "boolean"
               },
               "id": {
                 "title": "Id",
@@ -1458,6 +1477,12 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "free": {
+            "default": false,
+            "description": "A free item claimed in the bot (its total_stars is 0): no Stars charge, no sale, never refundable.",
+            "title": "Free",
+            "type": "boolean"
           },
           "grants": {
             "items": {
@@ -5447,6 +5472,63 @@
     {
       "annotations": {
         "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Back-in-stock waiting count"
+      },
+      "description": "Get how many buyers asked to be told when an item is back in stock, and whether it is out of stock now. A count only: never who they are.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_item_stock_alerts",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "title": "Item Id",
+            "type": "integer"
+          },
+          "out_of_stock": {
+            "description": "No key to take, or every variant switched off, now.",
+            "title": "Out Of Stock",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "waiting": {
+            "description": "Buyers waiting for a back-in-stock notice: a count, never who.",
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "title",
+          "waiting",
+          "out_of_stock"
+        ],
+        "title": "StockAlertCount",
+        "type": "object"
+      },
+      "title": "Back-in-stock waiting count"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": false,
@@ -6385,7 +6467,7 @@
         "readOnlyHint": false,
         "title": "Create item"
       },
-      "description": "Create a catalog item, hidden until it has something to deliver (a file, licence keys) and is published; it needs pricing:write too. A title or description with a link or contact details needs the owner's approval.",
+      "description": "Create a catalog item, hidden until it has something to deliver (a file, licence keys) and is published; it needs pricing:write too. A price of 0 makes it free: buyers claim it in the bot, once each, and free_requires_news asks them to turn on the store's news to claim it. A title or description with a link or contact details needs the owner's approval.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -6398,9 +6480,12 @@
             "maxLength": 3500,
             "type": "string"
           },
+          "free_requires_news": {
+            "type": "boolean"
+          },
           "price_stars": {
             "maximum": 100000,
-            "minimum": 1,
+            "minimum": 0,
             "type": "integer"
           },
           "title": {
@@ -6614,6 +6699,18 @@
                     "type": "null"
                   }
                 ]
+              },
+              "free": {
+                "default": false,
+                "description": "Price 0: buyers claim it in the bot with Get it free, once each; never sold, never revenue.",
+                "title": "Free",
+                "type": "boolean"
+              },
+              "free_requires_news": {
+                "default": false,
+                "description": "While it is free: claiming it turns on the buyer's news (they are told first). Set with update_item.",
+                "title": "Free Requires News",
+                "type": "boolean"
               },
               "has_photo": {
                 "title": "Has Photo",
@@ -7008,7 +7105,7 @@
         "readOnlyHint": false,
         "title": "Edit item"
       },
-      "description": "Edit an item's title, description or price (send the version get_item returned), or publish or hide it; a price needs pricing:write, and a cut of more than half within 24 hours needs the owner's approval, as does a new title or description with a link or contact details, or a raise that leaves a bundle holding the item under half of what its items sell for apart.",
+      "description": "Edit an item's title, description or price (send the version get_item returned), publish or hide it, or set free_requires_news; a price needs pricing:write. A price of 0 makes the item free, unless it is a bundle, has variants, admits to a paid chat or is members-only (400 not_free). A cut of more than half within 24 hours (a free item's included) needs the owner's approval, as does a new title or description with a link or contact details, or a raise that leaves a bundle holding the item under half of what its items sell for apart.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -7033,6 +7130,16 @@
               }
             ]
           },
+          "free_requires_news": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "item_id": {
             "maximum": 2147483647,
             "minimum": 1,
@@ -7042,7 +7149,7 @@
             "anyOf": [
               {
                 "maximum": 100000,
-                "minimum": 1,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -7279,6 +7386,18 @@
                     "type": "null"
                   }
                 ]
+              },
+              "free": {
+                "default": false,
+                "description": "Price 0: buyers claim it in the bot with Get it free, once each; never sold, never revenue.",
+                "title": "Free",
+                "type": "boolean"
+              },
+              "free_requires_news": {
+                "default": false,
+                "description": "While it is free: claiming it turns on the buyer's news (they are told first). Set with update_item.",
+                "title": "Free Requires News",
+                "type": "boolean"
               },
               "has_photo": {
                 "title": "Has Photo",
@@ -9625,6 +9744,18 @@
                   }
                 ]
               },
+              "free": {
+                "default": false,
+                "description": "Price 0: buyers claim it in the bot with Get it free, once each; never sold, never revenue.",
+                "title": "Free",
+                "type": "boolean"
+              },
+              "free_requires_news": {
+                "default": false,
+                "description": "While it is free: claiming it turns on the buyer's news (they are told first). Set with update_item.",
+                "title": "Free Requires News",
+                "type": "boolean"
+              },
               "has_photo": {
                 "title": "Has Photo",
                 "type": "boolean"
@@ -10155,6 +10286,18 @@
                     "type": "null"
                   }
                 ]
+              },
+              "free": {
+                "default": false,
+                "description": "Price 0: buyers claim it in the bot with Get it free, once each; never sold, never revenue.",
+                "title": "Free",
+                "type": "boolean"
+              },
+              "free_requires_news": {
+                "default": false,
+                "description": "While it is free: claiming it turns on the buyer's news (they are told first). Set with update_item.",
+                "title": "Free Requires News",
+                "type": "boolean"
               },
               "has_photo": {
                 "title": "Has Photo",

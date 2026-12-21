@@ -13,7 +13,7 @@ from apexai_shop import AsyncShop, Shop
 
 BASE_URL = "https://your-store.example/api/merchant/v1/"
 #: The contract revision the bundled copies carry.
-API_REVISION = "2026-12-24"
+API_REVISION = "2026-12-25"
 TOKEN = "shp_test_SECRET_token_value_123"
 CONTRACT_PATH = Path(__file__).resolve().parent.parent / "contract" / "merchant-api-v1.json"
 
@@ -218,6 +218,9 @@ OFFER = {
 
 #: An item's quantity discounts: the percent rises with the quantity.
 QTY_TIERS = [{"min_qty": 3, "percent_off": 10}, {"min_qty": 5, "percent_off": 20}]
+
+#: The back-in-stock count (API revision 2026-12-25): how many buyers wait for a notice, never who.
+STOCK_ALERTS = {"item_id": 10, "title": "Guide", "waiting": 3, "out_of_stock": True}
 
 MEMBERSHIP_PLAN = {
     "plan_id": 5,
@@ -597,6 +600,7 @@ SAMPLES.update(
         "create_offer": answer(result=OFFER),
         "end_offer": answer(result=dict(OFFER, status="ended", ended_at="2026-12-25T10:00:00Z")),
         "set_qty_tiers": answer(result={"item_id": 10, "qty_tiers": QTY_TIERS}),
+        "get_item_stock_alerts": STOCK_ALERTS,
     }
 )
 SAMPLES["create_item"] = answer(result=dict(SAMPLES["get_item"], status="hidden"))
@@ -680,6 +684,7 @@ ROUTES = {
     ("POST", "/offers"): "create_offer",
     ("POST", "/offers/7/end"): "end_offer",
     ("POST", "/items/10/qty-tiers"): "set_qty_tiers",
+    ("GET", "/items/10/stock-alerts"): "get_item_stock_alerts",
 }
 
 PREFIX = "/api/merchant/v1"

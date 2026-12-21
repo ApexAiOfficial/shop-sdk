@@ -105,6 +105,7 @@ from .models import (
     ReviewStateAnswer,
     SalesSummary,
     StaffList,
+    StockAlertCount,
     StockDetail,
     StockLevel,
     StockPage,
@@ -549,12 +550,23 @@ class AsyncItems(_AsyncResource):
         price_stars: int,
         *,
         description: Optional[str] = None,
+        free_requires_news: bool = False,
         idempotency_key: Optional[str] = None,
     ) -> WriteResult[ItemDetail]:
         """Create an item, hidden, at the end of its category.
 
         Publish it with :meth:`update` (``active=True``) once it has something
         to deliver. Needs ``catalog:write`` and ``pricing:write``.
+
+        A price of 0 makes it free (API revision 2026-12-25, Shop Bot 0.17.0): buyers
+        claim it in the store's bot with Get it free, once each, and it is never sold.
+        With ``free_requires_news`` true, a buyer turns on the store's news and offers
+        to claim it (they are asked first); it is sent only when true, the store's
+        default being false. Only a store owner makes an item free (a token acts as
+        the owner who created it), and an item in a members-only category cannot be
+        free: 400 ``not_free`` (:class:`~apexai_shop.BadRequestError`), whose message
+        says why. A store before that revision refuses a price of 0 and
+        ``free_requires_news``.
         """
         return await self._shop._write(
             "create_item",
@@ -564,6 +576,8 @@ class AsyncItems(_AsyncResource):
                 "title": title,
                 "description": description,
                 "price_stars": price_stars,
+                # only when true: older stores refuse a field they do not know
+                **({"free_requires_news": True} if free_requires_news else {}),
             },
             idempotency_key=idempotency_key,
         )
@@ -577,6 +591,7 @@ class AsyncItems(_AsyncResource):
         description: Optional[str] = None,
         price_stars: Optional[int] = None,
         active: Optional[bool] = None,
+        free_requires_news: Optional[bool] = None,
         idempotency_key: Optional[str] = None,
     ) -> WriteResult[ItemDetail]:
         """Change an item's text or price, or publish (``active=True``) or hide it.
@@ -590,6 +605,18 @@ class AsyncItems(_AsyncResource):
         lowest price a buyer could reach (with the item's offers live or still to
         come, its top quantity tier and the deepest coupon a buyer could use).
         Publishing an item with nothing to deliver answers 400 ``not_ready``.
+
+        A price of 0 makes the item free (API revision 2026-12-25, Shop Bot 0.17.0):
+        buyers claim it in the store's bot with Get it free, once each, and it is never
+        sold. Only a store owner makes an item free (a token acts as the owner who
+        created it). A bundle, an item with variants, one that admits to a paid chat
+        and a members-only one cannot be free: 400 ``not_free``
+        (:class:`~apexai_shop.BadRequestError`), whose message says why. Otherwise
+        a cut to 0 is a price cut like any other: it takes the price under half, so
+        it answers :class:`~apexai_shop.PendingApproval` until the owner taps Approve.
+        ``free_requires_news`` (``catalog:write``, no ``version`` needed on its own)
+        sets whether claiming the item, while it is free, turns on the buyer's news
+        and offers; a store before that revision refuses it.
         """
         return await self._shop._write(
             "update_item",
@@ -601,6 +628,7 @@ class AsyncItems(_AsyncResource):
                 "description": description,
                 "price_stars": price_stars,
                 "active": active,
+                "free_requires_news": free_requires_news,
             },
             idempotency_key=idempotency_key,
         )
@@ -1013,6 +1041,20 @@ class AsyncStock(_AsyncResource):
         """One item's key counts, checkout holds and voidable stock."""
         return await self._shop._call(
             "get_item_stock", StockDetail, path_params={"item_id": item_id}
+        )
+
+    async def alerts(self, item_id: int) -> StockAlertCount:
+        """How many buyers asked to be told when an item is back in stock, and
+        whether it is out of stock now (API revision 2026-12-25, Shop Bot 0.17.0).
+
+        A count, never who: the store never names or lists the buyers who wait.
+        Buyers ask in the store's bot when an item has run out, and get one notice,
+        naming no price, once it is back. Needs ``inventory:read``. An unknown item,
+        or a store before that revision, raises
+        :class:`~apexai_shop.NotFoundError`.
+        """
+        return await self._shop._call(
+            "get_item_stock_alerts", StockAlertCount, path_params={"item_id": item_id}
         )
 
     async def stage(

@@ -64,7 +64,7 @@ def test_operation_table_matches_contract_paths(contract):
     in_contract = {(method, path) for method, path, _ in _operations(contract)}
     in_table = {(op.method, op.path) for op in OPERATIONS.values()}
     assert in_table == in_contract
-    assert len(OPERATIONS) == len(in_contract) == 63
+    assert len(OPERATIONS) == len(in_contract) == 64
 
 
 def test_operation_ids_match(contract):
@@ -478,6 +478,9 @@ def test_mcp_contract_scopes_every_operation(contract):
         "catalog:write",
         "pricing:write",
     }
+    # Revision 2026-12-25: the back-in-stock count is a stock read; a free item is a price.
+    assert required["get_item_stock_alerts"] == required["get_item_stock"] == {"inventory:read"}
+    assert required["create_item"] == {"catalog:write", "pricing:write"}
 
 
 def test_staff_read_is_the_staff_lists_scope_alone_and_staff_only_read(contract):
@@ -542,3 +545,44 @@ def test_every_a44_method_names_its_scopes():
             assert scopes, f"{source} {cls}.{name} does not say which scopes it needs"
             seen[source] |= operation_ids & A44_OPERATIONS
     assert seen == {source: A44_OPERATIONS for source in _CLIENT_SOURCES}
+
+
+#: The operation added in API revision 2026-12-25 (free items and back-in-stock alerts).
+FREE_RESTOCK_OPERATIONS = {"get_item_stock_alerts"}
+
+
+def test_every_free_restock_method_names_its_scopes():
+    """The back-in-stock read names its scope in both clients, and some method reaches it."""
+    seen = {source: set() for source in _CLIENT_SOURCES}
+    for source, cls, name, operation_ids, scopes in _documented_methods():
+        if operation_ids & FREE_RESTOCK_OPERATIONS:
+            assert scopes == {"inventory:read"}, f"{source} {cls}.{name}"
+            seen[source] |= operation_ids & FREE_RESTOCK_OPERATIONS
+    assert seen == {source: FREE_RESTOCK_OPERATIONS for source in _CLIENT_SOURCES}
+
+
+def test_free_restock_operations_take_their_documented_parameters(contract):
+    """A price of 0 makes an item free, and both item writes take ``free_requires_news``: optional on create
+    (default false; the schema refuses unknown fields, so an older store refuses it), nullable on update."""
+    assert OPERATIONS["get_item_stock_alerts"] == ("GET", "/items/{item_id}/stock-alerts", (), (), False)
+    assert "free_requires_news" in OPERATIONS["create_item"].body
+    assert "free_requires_news" in OPERATIONS["update_item"].body
+    schemas = contract["components"]["schemas"]
+    create, update = schemas["CreateItem"], schemas["UpdateItem"]
+    assert create["properties"]["price_stars"]["minimum"] == 0
+    assert [option.get("minimum") for option in update["properties"]["price_stars"]["anyOf"]] == [0, None]
+    assert create["properties"]["free_requires_news"] == {
+        "default": False,
+        "description": create["properties"]["free_requires_news"]["description"],
+        "title": "Free Requires News",
+        "type": "boolean",
+    }
+    assert "free_requires_news" not in create["required"]
+    assert create["additionalProperties"] is False and update["additionalProperties"] is False
+    assert _nullable(update["properties"]["free_requires_news"])
+    for path in ("/items", "/items/{item_id}"):
+        method = "post" if path == "/items" else "patch"
+        assert "not_free" in contract["paths"][path][method]["responses"]["400"]["description"], path
+    stock_alerts = contract["paths"]["/items/{item_id}/stock-alerts"]["get"]
+    assert set(stock_alerts["responses"]) >= {"200", "403", "404"}
+    assert "A count only: never who they are." in stock_alerts["description"]

@@ -114,3 +114,31 @@ with Shop() as shop:
             print("rate now", change.result.rate)
 
     spent = shop.orders.get(100).loyalty_points      # Stars the order took off with points
+
+# --- product texts in more languages -----------------------------------------
+
+from apexai_shop import Completed, ConflictError, PendingApproval, Shop
+
+with Shop() as shop:
+    item = shop.items.get(42)                        # the original, and its version
+    try:
+        saved = shop.items.set_translation(
+            item.id,
+            "es",
+            title="Guía de acuarela",                # your translation of item.title
+            description="Una guía de 40 páginas.",   # and of item.description
+            version=item.version,
+        )
+    except ConflictError as exc:                     # 409: the original changed since you read it
+        print("changed meanwhile, now:", (exc.current or {}).get("title"))
+    else:
+        if isinstance(saved, PendingApproval):       # a link or contact details: the owner's Approve
+            print("waiting for the owner:", saved.approval.reasons)
+        elif isinstance(saved, Completed):
+            print("saved:", [text.lang for text in saved.result.translations])
+
+    for text in shop.items.get(42).translations:
+        if text.out_of_date:                         # the original changed after this text
+            print("translate again:", text.lang)
+
+    shop.items.set_translation(42, "de", remove=True)  # buyers see the original again

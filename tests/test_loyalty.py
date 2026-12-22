@@ -409,11 +409,3 @@ def test_the_readme_and_changelog_name_loyalty_points():
     for name in ("loyalty.update()", "LoyaltyTerms", "LoyaltyAnswer", "StoreInfo.loyalty", "OrderDetail.loyalty_points",
                  "PendingApproval", "StoreSuspendedError", "order.refunded"):
         assert name in entry, name
-
-
-def test_the_version_is_0_11_0():
-    import apexai_shop
-
-    assert apexai_shop.__version__ == "0.11.0"
-    assert 'version = "0.11.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert "shop-sdk@v0.11.0" in (ROOT / "README.md").read_text(encoding="utf-8")

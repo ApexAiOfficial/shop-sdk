@@ -5,7 +5,52 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
-## [0.11.0] - 2026-12-20
+## [0.12.0] - 2026-12-22
+
+Follows the stores' product texts in more languages (Shop Bot 0.19.0, merchant API revision
+2026-12-27): one write, and the texts on the item. Every change is additive; a store before
+revision 2026-12-27 answers 404 (`NotFoundError`) for the new write and sends no `translations`.
+
+### Added
+
+- `shop.items.set_translation(item_id, lang, title=, description=, version=, remove=)`
+  (`POST /items/{item_id}/translations`, `catalog:write`), in `Shop` and `AsyncShop`: set an item's
+  title and description in one of the store's other languages, or remove them. The text replaces
+  the whole one there was: a title or description left out shows the original's. `version` is the
+  item's as it was when the original was read, and is required to set a text: an item changed since
+  answers 409 `conflict` (`ConflictError`, whose `current` is the item now). The same text again,
+  or removing one that is not there, is a `noop`. A link or contact details answer
+  `PendingApproval` and wait for the owner's Approve; every other text answers `Completed` with the
+  `ItemDetail`. The SDK checks nothing itself: a language the store does not offer, its default
+  language, a missing `version` and a text over the limits (200 characters for a title, 3,500 for a
+  description) are the store's refusals, raised as `BadRequestError`.
+- `ItemDetail.translations`, also on `Bundle`: the item's texts by language code
+  (`ItemTranslation`: `lang`, `title`, `description`, `out_of_date`, `updated_at`), empty when none
+  and from an older store. `out_of_date` marks a text whose original changed after it was written.
+  Buyers still see it, but from revision 2026-12-28, once the title has changed, the pages that sell
+  the item show the original.
+
+### Changed
+
+- The bundled contract copies move to revision 2026-12-28: the new write and its schemas,
+  `translations` on items and bundles, and the MCP tool `set_item_translation` with its scope, all
+  of revision 2026-12-27, and the description of `out_of_date`, the only change of 2026-12-28. The
+  webhooks change only in the revision they name.
+
+### Documentation
+
+- README: `items.set_translation()`, the revision that serves it, a section on product texts in more
+  languages with a type-checked example that the tests run, and the scopes table.
+- README, corrected: `coupons.create()`, `coupons.update()` and `tickets.reply()` can also answer
+  `PendingApproval`, and the methods table says when. The `coupons:write` row gives the whole rule:
+  a large coupon, and also one that takes a price a buyer could reach under half of its price of the
+  last 24 hours. A reply with contact details is queued for the owner, not refused: `ApprovalRequiredError`
+  comes only from a store not yet updated. The row for
+  `StoreSuspendedError` lists everything a suspended store refuses, more generous loyalty points and
+  switching a membership plan on included. A test now checks the methods table against the contract.
+- This changelog, corrected: 0.7.0 to 0.11.0 were released on 2026-12-21, not 2026-12-20.
+
+## [0.11.0] - 2026-12-21
 
 Follows the stores' loyalty points (Shop Bot 0.18.0, merchant API revision 2026-12-26): one write,
 the terms on the store, and the points an order spent. Every change is additive; a store before
@@ -45,7 +90,7 @@ fields.
   with `event.data.get("loyalty_points", 0)`). `verify_webhook` needs no change: `event.data` is the
   contract's JSON.
 
-## [0.10.0] - 2026-12-20
+## [0.10.0] - 2026-12-21
 
 Follows the stores' free items and back-in-stock alerts (Shop Bot 0.17.0, merchant API revision
 2026-12-25): one read, a price of 0 in the item writes, and the fields that mark a free item and its
@@ -86,7 +131,7 @@ for the new read, refuses a price of 0 and `free_requires_news`, and sends none 
   `not_free` among the 400 codes, and `free` on `order.paid`. `verify_webhook` needs no change:
   `event.data` is the contract's JSON.
 
-## [0.9.0] - 2026-12-20
+## [0.9.0] - 2026-12-21
 
 Follows the stores' timed sales and quantity discounts (Shop Bot 0.16.0, merchant API revision
 2026-12-24): three writes and two reads, and the fields that show what a sale did. Every change is
@@ -140,7 +185,7 @@ and the new fields are `None` or empty from it.
   approvals, suspension) with a type-checked example, the scopes table, the 423 error, and the
   `order.paid` line fields. `verify_webhook` needs no change: `event.data` is the contract's JSON.
 
-## [0.8.0] - 2026-12-20
+## [0.8.0] - 2026-12-21
 
 Follows the stores' staff roles (Shop Bot 0.15.0, merchant API revision 2026-12-23): the staff
 list, read only, under a new scope, `staff:read`. Every change is additive; a store before revision
@@ -172,7 +217,7 @@ list, read only, under a new scope, `staff:read`. Every change is additive; a st
   names as untrusted data, and that staff are changed only in the store bot's chat (`/staff`).
   `TokenInfo.scopes` says a stored token is never widened.
 
-## [0.7.0] - 2026-12-20
+## [0.7.0] - 2026-12-21
 
 Follows the stores' merchant API through revision 2026-12-22: paid channel and group access
 (2026-12-20), selling outside Telegram (2026-12-21) and the store's features (2026-12-22). Every

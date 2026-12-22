@@ -96,8 +96,9 @@ def test_the_suspended_store_row_lists_everything_it_refuses():
 
 
 def test_the_changelog_dates_are_the_release_dates():
-    """0.7.0 to 0.11.0 were released on one day; 0.12.0 waits, undated, for the stores."""
+    """0.7.0 to 0.11.0 were released on one day; 0.12.0 once every store served its revision."""
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     dates = dict(re.findall(r"^## \[(\d+\.\d+\.\d+)\] - (\S+)$", changelog, re.M))
     assert {dates[f"0.{minor}.0"] for minor in (7, 8, 9, 10, 11)} == {"2026-12-21"}
+    assert dates["0.12.0"] == "2026-12-22"
     assert "2026-12-20" not in dates.values()

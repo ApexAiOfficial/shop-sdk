@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
-## [0.12.0] - Unreleased
+## [0.12.0] - 2026-12-22
 
 Follows the stores' product texts in more languages (Shop Bot 0.19.0, merchant API revision
 2026-12-27): one write, and the texts on the item. Every change is additive; a store before

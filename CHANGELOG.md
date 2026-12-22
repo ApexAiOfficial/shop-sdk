@@ -26,14 +26,16 @@ revision 2026-12-27 answers 404 (`NotFoundError`) for the new write and sends no
   description) are the store's refusals, raised as `BadRequestError`.
 - `ItemDetail.translations`, also on `Bundle`: the item's texts by language code
   (`ItemTranslation`: `lang`, `title`, `description`, `out_of_date`, `updated_at`), empty when none
-  and from an older store. `out_of_date` marks a text whose original changed after it was written;
-  buyers still see it.
+  and from an older store. `out_of_date` marks a text whose original changed after it was written.
+  Buyers still see it, but from revision 2026-12-28, once the title has changed, the pages that sell
+  the item show the original.
 
 ### Changed
 
-- The bundled contract copies move to revision 2026-12-27, Shop Bot 0.19.0's: the new write and its
-  schemas, `translations` on items and bundles, and the MCP tool `set_item_translation` with its
-  scope. The webhooks change only in the revision they name.
+- The bundled contract copies move to revision 2026-12-28: the new write and its schemas,
+  `translations` on items and bundles, and the MCP tool `set_item_translation` with its scope, all
+  of revision 2026-12-27, and the description of `out_of_date`, the only change of 2026-12-28. The
+  webhooks change only in the revision they name.
 
 ### Documentation
 

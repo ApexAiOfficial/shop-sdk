@@ -588,8 +588,9 @@ original. `items.get()` lists the texts in `translations` (`ItemTranslation`), a
 - **Only the languages the store offers,** never its default one, which the original is in: change
   that with `items.update()`. Another language answers 400 `invalid_request` (`BadRequestError`),
   whose message lists the ones the store offers.
-- **When the original changes later,** the texts stay and buyers still see them: `out_of_date` marks
-  each one to translate again.
+- **When the original changes later,** the texts stay, and `out_of_date` marks each one to translate
+  again. Buyers still see them, but from revision 2026-12-28, once the title has changed, the pages
+  that sell the item show the original until you translate it again.
 
 ```python
 from apexai_shop import Completed, ConflictError, PendingApproval, Shop

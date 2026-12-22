@@ -335,8 +335,9 @@ class ItemTranslation(_Model):
     description: Optional[str]
     """``None``: they see the original description."""
     out_of_date: bool
-    """The original changed after this text was written. Buyers still see the text, until it
-    is set again or removed."""
+    """The original changed after this text was written. Buyers still see the text until it
+    is set again or removed; from API revision 2026-12-28, once the title has changed, the
+    pages that sell the item show the original instead."""
     updated_at: datetime
     """When the text was last saved."""
 

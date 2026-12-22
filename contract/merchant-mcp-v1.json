@@ -1,5 +1,5 @@
 {
-  "api_revision": "2026-12-27",
+  "api_revision": "2026-12-28",
   "path": "/api/merchant/v1/mcp",
   "protocol_versions": [
     "2025-11-25",
@@ -744,7 +744,7 @@
                 "type": "string"
               },
               "out_of_date": {
-                "description": "The original changed after this text was written. Buyers still see the text.",
+                "description": "The original changed after this text was written. Buyers still see the text, but once the title has changed, the pages that sell the item show the original.",
                 "title": "Out Of Date",
                 "type": "boolean"
               },
@@ -7099,7 +7099,7 @@
                 "type": "string"
               },
               "out_of_date": {
-                "description": "The original changed after this text was written. Buyers still see the text.",
+                "description": "The original changed after this text was written. Buyers still see the text, but once the title has changed, the pages that sell the item show the original.",
                 "title": "Out Of Date",
                 "type": "boolean"
               },
@@ -7848,7 +7848,7 @@
                 "type": "string"
               },
               "out_of_date": {
-                "description": "The original changed after this text was written. Buyers still see the text.",
+                "description": "The original changed after this text was written. Buyers still see the text, but once the title has changed, the pages that sell the item show the original.",
                 "title": "Out Of Date",
                 "type": "boolean"
               },
@@ -10267,7 +10267,7 @@
                 "type": "string"
               },
               "out_of_date": {
-                "description": "The original changed after this text was written. Buyers still see the text.",
+                "description": "The original changed after this text was written. Buyers still see the text, but once the title has changed, the pages that sell the item show the original.",
                 "title": "Out Of Date",
                 "type": "boolean"
               },
@@ -10985,7 +10985,7 @@
                 "type": "string"
               },
               "out_of_date": {
-                "description": "The original changed after this text was written. Buyers still see the text.",
+                "description": "The original changed after this text was written. Buyers still see the text, but once the title has changed, the pages that sell the item show the original.",
                 "title": "Out Of Date",
                 "type": "boolean"
               },
@@ -17820,7 +17820,7 @@
                 "type": "string"
               },
               "out_of_date": {
-                "description": "The original changed after this text was written. Buyers still see the text.",
+                "description": "The original changed after this text was written. Buyers still see the text, but once the title has changed, the pages that sell the item show the original.",
                 "title": "Out Of Date",
                 "type": "boolean"
               },

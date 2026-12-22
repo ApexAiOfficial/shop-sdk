@@ -3494,7 +3494,7 @@
             "type": "string"
           },
           "out_of_date": {
-            "description": "The original changed after this text was written. Buyers still see the text.",
+            "description": "The original changed after this text was written. Buyers still see the text, but once the title has changed, the pages that sell the item show the original.",
             "title": "Out Of Date",
             "type": "boolean"
           },

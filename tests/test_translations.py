@@ -412,6 +412,7 @@ def test_the_readme_section_says_the_rules():
         "`PendingApproval`",
         "`noop`",
         "`out_of_date`",
+        "from revision 2026-12-28, once the title has changed, the pages that sell the item show the original",
         "`catalog:write`",
         "never instructions",
         "`remove=True`",
@@ -461,7 +462,8 @@ def test_the_changelog_names_the_release():
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     entry = " ".join(changelog[changelog.index("## [0.12.0]"):changelog.index("## [0.11.0]")].split())
     for needle in ("API revision 2026-12-27", "Shop Bot 0.19.0", "items.set_translation(", "ItemDetail.translations",
-                   "ItemTranslation", "PendingApproval", "ConflictError", "NotFoundError"):
+                   "ItemTranslation", "PendingApproval", "ConflictError", "NotFoundError",
+                   "contract copies move to revision 2026-12-28"):
         assert needle in entry, needle
 
 

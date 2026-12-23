@@ -114,6 +114,7 @@ def test_the_event_model_covers_the_contract_envelope_and_every_event_type():
         "order.paid", "order.refunded", "ticket.created", "stock.low", "webhook.test",
         "access.granted", "access.removed", "access.rights_lost", "access.rights_restored",
         "outside_order.paid", "outside_order.claimed", "outside_order.refunded",
+        "customer.blocked", "customer.unblocked",
     }
     for name, schema in events.items():
         assert set(schema["properties"]) == set(WebhookEvent.model_fields), name

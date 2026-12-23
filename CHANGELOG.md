@@ -5,6 +5,39 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.13.0] - unreleased
+
+Follows the stores' customer tags, notes and blocks (Shop Bot 0.22.0, merchant API revision
+2026-12-29): two reads, five writes and two webhook events. Every change is additive; a store before
+revision 2026-12-29 answers 404 (`NotFoundError`) for them.
+
+### Added
+
+- `shop.customers`, in `Shop` and `AsyncShop`. Reads (`customers:read`): `list(tag, cursor=)` and
+  `iter(tag)`, who holds a tag, and `get(tg_user_id)`, one customer's tags, the staff's internal notes
+  and whether the store blocked them. Customers are named by Telegram id, never by name.
+- Writes (`support:write` and `customers:read`): `tag(tg_user_id, tag)`, `untag(tg_user_id, tag)` and
+  `add_note(tg_user_id, body)` answer `ConfirmationRequired` first, then `Completed`;
+  `block(tg_user_id, end_access=)` and `unblock(tg_user_id)` always wait for the owner's Approve
+  (`PendingApproval`). `end_access=True` also ends the customer's memberships and paid chat access.
+  What would not change anything is a `noop`. The SDK checks nothing itself: a tag outside the
+  allowed characters, a note over 1,000 characters, and an owner or staff member to block are the
+  store's refusals, raised as `BadRequestError`.
+- `CustomerPage`, `CustomerRow`, `CustomerDetail`, `CustomerNoteView`, `CustomerTags`,
+  `CustomerNoteAdded`, `CustomerBlocked`, `CustomerUnblocked` and the four write envelopes.
+
+### Changed
+
+- The bundled contract copies move to revision 2026-12-29: the seven operations with their schemas,
+  their MCP tools with the scopes, and the webhook events `customer.blocked` and `customer.unblocked`.
+  `verify_webhook` needs no change: `event.data` is the contract's JSON.
+
+### Documentation
+
+- README: `customers`, the revision that serves it, a section on tags, notes and blocks with a
+  type-checked example that the tests run, the scopes table (no new scope: a token that holds both
+  scopes can use all of it, whenever it was minted), the owner approvals and the two events.
+
 ## [0.12.0] - 2026-12-22
 
 Follows the stores' product texts in more languages (Shop Bot 0.19.0, merchant API revision

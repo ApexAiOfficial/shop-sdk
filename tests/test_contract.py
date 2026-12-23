@@ -64,7 +64,7 @@ def test_operation_table_matches_contract_paths(contract):
     in_contract = {(method, path) for method, path, _ in _operations(contract)}
     in_table = {(op.method, op.path) for op in OPERATIONS.values()}
     assert in_table == in_contract
-    assert len(OPERATIONS) == len(in_contract) == 66
+    assert len(OPERATIONS) == len(in_contract) == 73
 
 
 def test_operation_ids_match(contract):
@@ -277,6 +277,10 @@ def test_write_answer_subclasses_only_type_the_result(contract):
         "VersionLabelAnswer",
         "OfferAnswer",
         "QtyTiersAnswer",
+        "CustomerTagAnswer",
+        "CustomerNoteAnswer",
+        "CustomerBlockAnswer",
+        "CustomerUnblockAnswer",
     }
     for name in names:
         schema = contract["components"]["schemas"][name]
@@ -303,6 +307,9 @@ def test_confirmable_writes_are_exactly_the_two_step_ones_by_name(contract):
         "reject_custom_order",
         "set_membership_price",
         "set_membership_active",
+        "tag_customer",
+        "untag_customer",
+        "add_customer_note",
     }
 
 
@@ -321,6 +328,8 @@ def test_approval_only_writes_have_a_pending_202(contract):
     assert "update_loyalty" in approval_only
     # Revision 2026-12-27: a translation with a link or contact details waits for the owner; it never previews.
     assert "set_item_translation" in approval_only
+    # Revision 2026-12-29: a block and an unblock always wait for the owner; they never preview.
+    assert {"block_customer", "unblock_customer"} <= approval_only
     assert "202" not in contract["paths"]["/offers/{offer_id}/end"]["post"]["responses"]
     for operation_id in approval_only:
         assert not confirmable(operation_id), operation_id
@@ -394,16 +403,15 @@ def _required_scopes(contract, mcp):
     """Operation id -> the scopes a token needs, from the two contracts.
 
     The MCP contract maps each tool (named like the operation) to its main
-    scope; an operation that also needs ``pricing:write`` says so in its API
-    description ("Needs pricing:write ...").
+    scope; an operation that also needs ``pricing:write`` or ``customers:read``
+    says so in its API description ("Needs pricing:write ...").
     """
     required = {}
     for _, _, op in _operations(contract):
         operation_id = op["operationId"]
         scope = mcp["scopes"][operation_id]
         needs = {scope} if scope else set()
-        if re.search(r"\bNeeds pricing:write\b", op.get("description", "")):
-            needs.add("pricing:write")
+        needs |= set(re.findall(r"\bNeeds (pricing:write|customers:read)\b", op.get("description", "")))
         required[operation_id] = needs
     return required
 
@@ -489,6 +497,10 @@ def test_mcp_contract_scopes_every_operation(contract):
     assert required["update_loyalty"] == {"catalog:write", "pricing:write"}
     # Revision 2026-12-27: a translation is catalog text, never a price.
     assert required["set_item_translation"] == {"catalog:write"}
+    # Revision 2026-12-29: who a customer is stays behind customers:read, for the writes too.
+    assert required["list_customers"] == required["get_customer"] == {"customers:read"}
+    for operation_id in ("tag_customer", "untag_customer", "add_customer_note", "block_customer", "unblock_customer"):
+        assert required[operation_id] == {"support:write", "customers:read"}, operation_id
 
 
 def test_staff_read_is_the_staff_lists_scope_alone_and_staff_only_read(contract):

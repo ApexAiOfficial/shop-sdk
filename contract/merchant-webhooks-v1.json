@@ -7,7 +7,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-28"
+            "2026-12-29"
           ],
           "type": "string"
         },
@@ -83,7 +83,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-28"
+            "2026-12-29"
           ],
           "type": "string"
         },
@@ -164,7 +164,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-28"
+            "2026-12-29"
           ],
           "type": "string"
         },
@@ -242,7 +242,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-28"
+            "2026-12-29"
           ],
           "type": "string"
         },
@@ -334,6 +334,143 @@
       "title": "Customer",
       "type": "object"
     },
+    "CustomerBlocked": {
+      "additionalProperties": true,
+      "description": "The owner blocked a customer: they keep their orders, files and license keys, and everything else a buyer does is refused. Their open tickets were closed, their pending custom orders cancelled and their memberships stopped renewing; nothing was refunded. Sent once per block, and once more, with the same blocked_at and access_ended true, when the owner ends the paid access of a customer already blocked.",
+      "properties": {
+        "api_revision": {
+          "description": "The contract revision the payload follows.",
+          "examples": [
+            "2026-12-29"
+          ],
+          "type": "string"
+        },
+        "created_at": {
+          "description": "When the event happened (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/CustomerBlockedData"
+        },
+        "id": {
+          "description": "The event id (a UUID), also sent as Shop-Webhook-Id.",
+          "format": "uuid",
+          "type": "string"
+        },
+        "type": {
+          "const": "customer.blocked",
+          "description": "The event type."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "created_at",
+        "api_revision",
+        "data"
+      ],
+      "title": "Customer blocked event",
+      "type": "object"
+    },
+    "CustomerBlockedData": {
+      "additionalProperties": true,
+      "description": "The owner blocked a customer: they keep their orders, files and license keys, and everything else a buyer does is refused. Their open tickets were closed, their pending custom orders cancelled and their memberships stopped renewing; nothing was refunded. Sent once per block, and once more, with the same blocked_at and access_ended true, when the owner ends the paid access of a customer already blocked.",
+      "properties": {
+        "access_ended": {
+          "description": "Whether the owner also ended the customer's memberships and paid chat access.",
+          "type": "boolean"
+        },
+        "blocked_at": {
+          "description": "When the customer was blocked (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "customer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Customer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The buyer. Present only when the endpoint was set up to include customer data."
+        }
+      },
+      "required": [
+        "blocked_at",
+        "access_ended"
+      ],
+      "title": "Customer blocked",
+      "type": "object"
+    },
+    "CustomerUnblocked": {
+      "additionalProperties": true,
+      "description": "The owner lifted a customer's block: the store serves them again. What the block closed, cancelled, stopped or ended stays so. Sent once per unblock.",
+      "properties": {
+        "api_revision": {
+          "description": "The contract revision the payload follows.",
+          "examples": [
+            "2026-12-29"
+          ],
+          "type": "string"
+        },
+        "created_at": {
+          "description": "When the event happened (UTC).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/CustomerUnblockedData"
+        },
+        "id": {
+          "description": "The event id (a UUID), also sent as Shop-Webhook-Id.",
+          "format": "uuid",
+          "type": "string"
+        },
+        "type": {
+          "const": "customer.unblocked",
+          "description": "The event type."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "created_at",
+        "api_revision",
+        "data"
+      ],
+      "title": "Customer unblocked event",
+      "type": "object"
+    },
+    "CustomerUnblockedData": {
+      "additionalProperties": true,
+      "description": "The owner lifted a customer's block: the store serves them again. What the block closed, cancelled, stopped or ended stays so. Sent once per unblock.",
+      "properties": {
+        "customer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Customer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The buyer. Present only when the endpoint was set up to include customer data."
+        },
+        "unblocked_at": {
+          "description": "When the block was lifted (UTC).",
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "unblocked_at"
+      ],
+      "title": "Customer unblocked",
+      "type": "object"
+    },
     "OrderLine": {
       "additionalProperties": true,
       "description": "One product line of an order.",
@@ -388,7 +525,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-28"
+            "2026-12-29"
           ],
           "type": "string"
         },
@@ -482,7 +619,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-28"
+            "2026-12-29"
           ],
           "type": "string"
         },
@@ -564,7 +701,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-28"
+            "2026-12-29"
           ],
           "type": "string"
         },
@@ -666,7 +803,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-28"
+            "2026-12-29"
           ],
           "type": "string"
         },
@@ -761,7 +898,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-28"
+            "2026-12-29"
           ],
           "type": "string"
         },
@@ -839,7 +976,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-28"
+            "2026-12-29"
           ],
           "type": "string"
         },
@@ -910,7 +1047,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-28"
+            "2026-12-29"
           ],
           "type": "string"
         },
@@ -994,7 +1131,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-28"
+            "2026-12-29"
           ],
           "type": "string"
         },
@@ -1085,11 +1222,17 @@
       "$ref": "#/$defs/OutsideOrderRefunded"
     },
     {
+      "$ref": "#/$defs/CustomerBlocked"
+    },
+    {
+      "$ref": "#/$defs/CustomerUnblocked"
+    },
+    {
       "$ref": "#/$defs/WebhookTest"
     }
   ],
   "title": "Shop Bot merchant webhooks, v1",
-  "x-api-revision": "2026-12-28",
+  "x-api-revision": "2026-12-29",
   "x-event-types": [
     "order.paid",
     "order.refunded",
@@ -1102,6 +1245,8 @@
     "outside_order.paid",
     "outside_order.claimed",
     "outside_order.refunded",
+    "customer.blocked",
+    "customer.unblocked",
     "webhook.test"
   ],
   "x-signature-headers": [

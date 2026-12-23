@@ -465,9 +465,3 @@ def test_the_changelog_names_the_release():
                    "ItemTranslation", "PendingApproval", "ConflictError", "NotFoundError",
                    "contract copies move to revision 2026-12-28"):
         assert needle in entry, needle
-
-
-def test_the_version_is_0_12_0():
-    assert apexai_shop.__version__ == "0.12.0"
-    assert 'version = "0.12.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert "shop-sdk@v0.12.0" in (ROOT / "README.md").read_text(encoding="utf-8")

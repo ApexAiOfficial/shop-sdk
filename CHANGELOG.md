@@ -5,6 +5,39 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.15.0] - unreleased
+
+Follows the stores' new review rules (merchant API revision 2027-01-01): every review is public at once, the
+store's answer is shown to buyers, a refund marks a review and no longer removes it, and a store hides one
+only for a rule it breaks. Code for an older store runs unchanged, except on these three points once its
+store serves the new revision.
+
+### Changed by the stores (revision 2027-01-01)
+
+- `reviews.withhold()` without a `reason` is refused: `BadRequestError`, code `reason_required`.
+- `reviews.respond()` answers `ConfirmationRequired` first, because buyers now read the answer; nothing is
+  public until its `confirm()`.
+- `reviews.queue()` and `status="queue"` are empty: nothing waits for approval. `reviews.list()` and
+  `reviews.iter()` without a `status` answer all reviews, the newest first; an older store answers those
+  that wait, the oldest first.
+
+### Added
+
+- `reviews.withhold(review_id, action, reason=, answer_number=, confirmation=)`: `reason` is
+  `private_details`, `threat_or_insult`, `off_topic`, or `fake_confirmed` with the number of ApexAi's answer.
+  It is sent only when given, so a call to an older store is the same as before.
+- `reviews.respond(review_id, body, confirmation=)`.
+- `ReviewRow` and `ReviewDetail`: `order_refunded` (`False` from an older store) and `hide_reason` (`None`
+  from an older store).
+
+### Documentation
+
+- README: a section on reviews with a type-checked example, the methods, scopes and errors tables.
+- `membership_plans.set_price()` and `MembershipPlanRow.price_stars` say who pays a new price: whoever joins,
+  or joins again. A member who takes up an ended subscription again in Telegram pays the price it had
+  (revision 2026-12-31; only the description changed).
+- The bundled contract copies move to revision 2027-01-01.
+
 ## [0.14.0] - 2026-12-26
 
 Follows the stores' messages about sales (merchant API revision 2026-12-31); a store before that

@@ -13,7 +13,7 @@ from apexai_shop import AsyncShop, Shop
 
 BASE_URL = "https://your-store.example/api/merchant/v1/"
 #: The contract revision the bundled copies carry.
-API_REVISION = "2026-12-31"
+API_REVISION = "2027-01-01"
 TOKEN = "shp_test_SECRET_token_value_123"
 CONTRACT_PATH = Path(__file__).resolve().parent.parent / "contract" / "merchant-api-v1.json"
 
@@ -97,15 +97,17 @@ REVIEW = {
     "rating": 4,
     "title": "Useful",
     "body": "Clear and short.",
-    "content_state": "submitted",
+    "content_state": "published",
     "visibility_state": "public",
     "governance_state": "eligible",
     "is_current": True,
-    "counted": False,
+    "counted": True,
     "publishable": True,
     "has_response": False,
     "submitted_at": "2026-11-03T10:00:00Z",
-    "published_at": None,
+    "published_at": "2026-11-03T10:00:00Z",
+    "order_refunded": False,
+    "hide_reason": None,
 }
 
 REVIEW_STATE = {

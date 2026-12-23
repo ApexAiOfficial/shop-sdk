@@ -204,3 +204,26 @@ with Shop() as shop:
         print("waiting for the owner:", changed.approval.reasons)
     elif isinstance(changed, Completed):             # "each", "daily", or the setting it has
         print(changed.result.sale_messages, changed.noop)
+
+
+# --- reviews: answer one, hide one only for a rule -------------------------------
+
+from apexai_shop import Completed, ConfirmationRequired, Shop
+
+with Shop() as shop:
+    for review in shop.reviews.iter(status="public", item_id=10):
+        print(review.review_id, review.rating, "refunded" if review.order_refunded else "")
+
+    reply = shop.reviews.respond(300, "Thank you. Version 2 fixes that: download it again.")
+    if isinstance(reply, ConfirmationRequired):      # nothing changed yet
+        print(reply.effect.summary)
+        if input("Answer publicly? [y/N] ") == "y":
+            answered = reply.confirm()
+            if isinstance(answered, Completed):
+                print("characters:", answered.result.characters)
+
+    hide = shop.reviews.withhold(301, "hide", reason="private_details")
+    if isinstance(hide, ConfirmationRequired):
+        print(hide.effect.summary)                   # the rating before and after
+        if input("Hide it? [y/N] ") == "y":
+            hide.confirm()

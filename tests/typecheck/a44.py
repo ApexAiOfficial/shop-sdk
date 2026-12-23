@@ -20,7 +20,7 @@ def sync_surface(shop: Shop) -> None:
     queued: Iterator[models.ReviewRow] = shop.reviews.queue(limit=10)
     review: models.ReviewDetail = shop.reviews.get(1)
     published: WriteResult[models.ReviewState] = shop.reviews.publish(1)
-    withheld: WriteResult[models.ReviewState] = shop.reviews.withhold(1, "hide")
+    withheld: WriteResult[models.ReviewState] = shop.reviews.withhold(1, "hide", reason="off_topic")
     responded: WriteResult[models.ReviewResponseResult] = shop.reviews.respond(1, "Thanks!")
     orders: models.CustomOrderPage = shop.custom_orders.list(status="open")
     order_rows: Iterator[models.CustomOrderRow] = shop.custom_orders.iter()
@@ -54,7 +54,9 @@ async def async_surface(shop: AsyncShop) -> None:
     queued: AsyncIterator[models.ReviewRow] = shop.reviews.queue()
     review: models.ReviewDetail = await shop.reviews.get(1)
     published: WriteResult[models.ReviewState] = await shop.reviews.publish(1)
-    withheld: WriteResult[models.ReviewState] = await shop.reviews.withhold(1, "reject")
+    withheld: WriteResult[models.ReviewState] = await shop.reviews.withhold(
+        1, "reject", reason="fake_confirmed", answer_number="RV-20261231-01"
+    )
     responded: WriteResult[models.ReviewResponseResult] = await shop.reviews.respond(1, "Thanks!")
     orders: models.CustomOrderPage = await shop.custom_orders.list()
     order_rows: AsyncIterator[models.CustomOrderRow] = shop.custom_orders.iter(status="all")

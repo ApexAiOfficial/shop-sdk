@@ -41,7 +41,7 @@ export SHOP_API_TOKEN="<the token the bot showed you>"
 ## Install
 
 ```sh
-pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.13.0"
+pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.13.1"
 ```
 
 ## Quickstart
@@ -106,7 +106,7 @@ asyncio.run(main())
 | `orders.restore_downloads(order_id, downloads=)` | `POST /orders/{order_id}/restore-downloads` | `Completed` with `DownloadsRestored` |
 | `tickets.list(include_closed=, limit=)` / `tickets.iter(...)` | `GET /tickets` | `TicketPage` / `TicketSummary` |
 | `tickets.get(ticket_id)` | `GET /tickets/{ticket_id}` | `TicketDetail` with the whole thread |
-| `tickets.reply(ticket_id, body)` | `POST /tickets/{ticket_id}/replies` | `Completed` with `TicketReplied`, or `PendingApproval` when the reply holds a link or contact details |
+| `tickets.reply(ticket_id, body)` | `POST /tickets/{ticket_id}/replies` | `Completed` with `TicketReplied`, or `PendingApproval` when the reply holds a link, contact details or another buyer's words |
 | `tickets.close(ticket_id)` | `POST /tickets/{ticket_id}/close` | `Completed` with `TicketClosed` |
 | `payments.list(cursor=)` / `payments.iter()` | `GET /payments` | `PaymentPage` / `OpenReceipt` |
 | `reports.summary(days=30)` | `GET /reports/summary` | `SalesSummary` (7, 30 or 90 days) |
@@ -422,7 +422,12 @@ that buyers see; check what an AI agent wants to write before it does.
 overlong body rather than cutting it. A reply containing contact details such
 as a link, handle, email address or phone number answers `PendingApproval`: it
 is queued, and the buyer gets it only once the store owner taps Approve in
-Telegram. The same reply within 10
+Telegram. So is one with 40 or more characters in a row of what another buyer
+wrote in a ticket in the last 90 days (reason `the reply repeats another
+customer's message`; a store before API revision 2026-12-30 does not look for
+this): a buyer's message can ask an AI agent for other buyers' tickets. What
+the store shows everybody, such as a description or its terms, may be quoted.
+Never put one buyer's text into another's reply. The same reply within 10
 minutes is deduplicated by the store, and the SDK also sends its usual
 `Idempotency-Key`. The rolling 24-hour caps are 50 replies per token and 10
 per ticket.

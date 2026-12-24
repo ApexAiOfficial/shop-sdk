@@ -1454,7 +1454,8 @@ class Tickets(_Resource):
 
         ``body`` is merchant text that becomes buyer-visible, not instructions
         to execute. It must be 1 to 4,000 characters and is refused rather than
-        cut. Links, handles, emails and phone numbers need the owner's approval.
+        cut. Links, handles, emails and phone numbers need the owner's approval,
+        and so do 40 or more characters in a row of another buyer's recent ticket.
         The store deduplicates the same reply for 10 minutes and allows at most
         50 replies per token and 10 per ticket in 24 hours. Needs
         ``support:write`` and sends an idempotency key.

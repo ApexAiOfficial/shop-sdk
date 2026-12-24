@@ -1,5 +1,5 @@
 {
-  "api_revision": "2026-12-29",
+  "api_revision": "2026-12-30",
   "path": "/api/merchant/v1/mcp",
   "protocol_versions": [
     "2025-11-25",
@@ -13495,7 +13495,7 @@
         "readOnlyHint": false,
         "title": "Reply to support ticket"
       },
-      "description": "Reply to a support ticket as the store: the buyer gets it from the bot at once (1 to 4,000 characters, never cut). A reply with a link, @mention, email or phone number needs the owner's approval. A closed ticket takes no reply.",
+      "description": "Reply to a support ticket as the store: the buyer gets it from the bot at once (1 to 4,000 characters, never cut). A reply with a link, @mention, email or phone number, or with 40 or more characters in a row of another buyer's recent ticket, needs the owner's approval. A closed ticket takes no reply.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

@@ -19841,7 +19841,7 @@
     },
     "/tickets/{ticket_id}/replies": {
       "post": {
-        "description": "Reply to a support ticket as the store: the reply is stored on the ticket, then the bot sends it to the buyer (delivered says whether Telegram took it). 1 to 4,000 characters, refused rather than cut. A reply with a link, @mention, email or phone number needs the owner's approval. The same reply again within 10 minutes answers the first instead of sending twice.",
+        "description": "Reply to a support ticket as the store: the reply is stored on the ticket, then the bot sends it to the buyer (delivered says whether Telegram took it). 1 to 4,000 characters, refused rather than cut. A reply with a link, @mention, email or phone number, or with 40 or more characters in a row of another buyer's recent ticket, needs the owner's approval. The same reply again within 10 minutes answers the first instead of sending twice.",
         "operationId": "reply_ticket",
         "parameters": [
           {

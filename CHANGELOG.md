@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.13.1] - unreleased
+
+Follows the stores' new check on ticket replies (merchant API revision 2026-12-30). No call, model
+or field changes.
+
+### Changed
+
+- A ticket reply with 40 or more characters in a row of another buyer's ticket of the last 90 days
+  answers `PendingApproval`, as one with contact details does: the owner taps Approve or Deny in
+  Telegram. `tickets.reply` and the README say so.
+- The bundled contract copies move to revision 2026-12-30: the description of `reply_ticket` alone
+  changed.
+
 ## [0.13.0] - 2026-12-25
 
 Follows the stores' customer tags, notes and blocks (Shop Bot 0.22.0, merchant API revision

@@ -320,6 +320,13 @@ def _str_list(value: Any) -> List[str]:
     return [str(v) for v in value] if isinstance(value, list) else []
 
 
+#: A 3xx answer. The client never follows one: a change could go to another address, and what that
+#: address answers would be taken for the store's word.
+REDIRECT_MESSAGE = (
+    "The address answered with a redirect, which this client never follows. Check that the base "
+    "URL (SHOP_API_URL) is the store's API address exactly as the bot showed it."
+)
+
 #: Added to a 409 ``confirmation_invalid`` that follows an attempt whose answer was lost.
 LOST_ANSWER_NOTE = (
     "An earlier attempt of this call got no answer: it may have found that the effect "
@@ -343,7 +350,7 @@ def error_from_response(
     *,
     answer_lost: bool = False,
 ) -> ShopError:
-    """The :class:`ShopError` subclass for an error ``response``.
+    """The :class:`ShopError` subclass for an error ``response``: any status that is not 2xx.
 
     ``bind_preview`` turns the fresh preview of a 409 ``changed`` into a
     :class:`ConfirmationRequired` bound to the write that got it.
@@ -352,6 +359,10 @@ def error_from_response(
     ``confirmation_invalid`` on a retry.
     """
     status = response.status_code
+    if 300 <= status < 400:
+        return ShopError(
+            status, f"http_{status}", REDIRECT_MESSAGE, response.headers.get("x-request-id")
+        )
     body: Any
     try:
         body = response.json()

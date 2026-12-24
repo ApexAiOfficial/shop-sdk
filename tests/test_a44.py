@@ -439,7 +439,7 @@ def test_membership_deep_price_cut_waits_for_the_owner():
     assert result.approval.reasons == ["deep_price_cut"]
 
 
-def test_membership_off_previews_and_on_is_at_once():
+def test_membership_off_previews_and_a_plan_that_is_on_already_is_a_noop():
     handler, calls = _two_step(
         "set_membership_active",
         _preview(
@@ -456,10 +456,44 @@ def test_membership_off_previews_and_on_is_at_once():
     assert done.result.active is False
     assert calls == [{"active": False}, {"active": False, "confirmation": "conf_off1"}]
 
-    shop, rec, _ = make_shop()
+    shop, rec, _ = make_shop(
+        lambda request: httpx.Response(200, json=answer(result=SAMPLES["list_membership_plans"]["data"][0], noop=True))
+    )
     on = shop.membership_plans.set_active(5, True)
-    assert isinstance(on, Completed)
+    assert isinstance(on, Completed) and on.noop
     assert _body(rec.requests[0]) == {"active": True}
+
+
+#: Revision 2026-12-31: only the store owner's Approve switches a plan on.
+PLAN_WAITS = answer(
+    "pending_approval",
+    approval={
+        "id": 42,
+        "status": "pending",
+        "expires_at": "2026-12-31T12:15:00Z",
+        "reasons": ["switching a membership plan on: charges after a stop come out of your balance"],
+    },
+    effect={
+        "summary": "Membership plan 5: buyers can join it at 300 Stars every 30 days. If Telegram charges a member after "
+                   "their subscription was stopped, the store sends that charge back by itself, and those Stars leave your balance.",
+        "details": {"plan_id": 5, "price_stars": 300, "active": {"before": False, "after": True}},
+    },
+    next="Wait for the store owner to tap Approve in Telegram.",
+)
+
+
+def test_switching_a_plan_on_waits_for_the_owner_and_is_not_done():
+    shop, rec, _ = make_shop(lambda request: httpx.Response(202, json=PLAN_WAITS))
+    waiting = shop.membership_plans.set_active(5, True)
+    assert isinstance(waiting, PendingApproval) and not isinstance(waiting, Completed)
+    assert waiting.approval.reasons == ["switching a membership plan on: charges after a stop come out of your balance"]
+    assert [_body(request) for request in rec.requests] == [{"active": True}], "asked once"
+
+
+def test_an_older_store_switches_a_plan_on_at_once():
+    shop, _, _ = make_shop()
+    on = shop.membership_plans.set_active(5, True)
+    assert isinstance(on, Completed) and not on.noop
 
 
 # --- version labels ----------------------------------------------------------
@@ -632,6 +666,7 @@ def test_async_two_step_writes_preview_then_confirm(operation_id, call, first_bo
         lambda shop: shop.custom_orders.clarify(400, "Mail me at a@b.example"),
         lambda shop: shop.custom_orders.reject(400, "See t.me/example for why"),
         lambda shop: shop.membership_plans.set_price(5, 50),
+        lambda shop: shop.membership_plans.set_active(5, True),
     ],
 )
 def test_async_approval_writes_wait_for_the_owner(call):

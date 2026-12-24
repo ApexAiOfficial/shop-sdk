@@ -1,6 +1,6 @@
 """Reprice one item using its current version and a confirmation preview.
 
-Needs a token with catalog:read and pricing:write.
+Needs a token with catalog:read, catalog:write and pricing:write.
 
     python examples/reprice.py 42 250
     python examples/reprice.py 42 100 --wait
@@ -45,6 +45,8 @@ def report_result(
 
     if isinstance(result, ConfirmationRequired):
         print(result.effect.summary)
+        for change in result.effect.details.get("changes", []):
+            print(f"  item #{change['item_id']}: {change['before']} -> {change['after']} Stars")
         if input("Apply this price change? [y/N] ").strip().lower() != "y":
             print("Price change cancelled.")
             return 0

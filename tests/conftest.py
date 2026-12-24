@@ -13,7 +13,7 @@ from apexai_shop import AsyncShop, Shop
 
 BASE_URL = "https://your-store.example/api/merchant/v1/"
 #: The contract revision the bundled copies carry.
-API_REVISION = "2026-12-30"
+API_REVISION = "2026-12-31"
 TOKEN = "shp_test_SECRET_token_value_123"
 CONTRACT_PATH = Path(__file__).resolve().parent.parent / "contract" / "merchant-api-v1.json"
 
@@ -310,6 +310,7 @@ SAMPLES: Dict[str, Any] = {
             "name": "Demo Store", "tier": "business", "currency": "XTR",
             "features": {"protected_files": True, "referral_rewards_at_checkout": False, "cart_reminder_after_hours": 24},
             "loyalty": LOYALTY,
+            "sale_messages": "each",
         },
         "token": {
             "id": 7,
@@ -644,6 +645,7 @@ SAMPLES.update(
         "set_qty_tiers": answer(result={"item_id": 10, "qty_tiers": QTY_TIERS}),
         "get_item_stock_alerts": STOCK_ALERTS,
         "update_loyalty": answer(result=LOYALTY),
+        "update_sale_messages": answer(result={"sale_messages": "daily"}),
         "list_customers": {
             "tag": "vip",
             "total": 1,
@@ -748,6 +750,7 @@ ROUTES = {
     ("POST", "/items/10/qty-tiers"): "set_qty_tiers",
     ("GET", "/items/10/stock-alerts"): "get_item_stock_alerts",
     ("PATCH", "/loyalty"): "update_loyalty",
+    ("PATCH", "/sale-messages"): "update_sale_messages",
     ("POST", "/items/10/translations"): "set_item_translation",
     ("GET", "/customers"): "list_customers",
     ("GET", "/customers/5000000001"): "get_customer",

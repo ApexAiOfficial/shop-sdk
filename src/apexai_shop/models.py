@@ -140,6 +140,8 @@ __all__ = [
     "ReviewRow",
     "ReviewState",
     "ReviewStateAnswer",
+    "SaleMessagesAnswer",
+    "SaleMessagesResult",
     "Sales",
     "SalesSummary",
     "StaffEntry",
@@ -217,6 +219,10 @@ class StoreInfo(_Model):
     loyalty: Optional[LoyaltyTerms] = None
     """The loyalty-points terms; always present from API revision 2026-12-26, ``None``
     from an older store."""
+    sale_messages: Optional[str] = None
+    """How the store tells its owner and admins about sales in Telegram: ``each`` sale,
+    ``daily`` or ``off``; always present from API revision 2026-12-31, ``None`` from an
+    older store. Change it with :meth:`sale_messages.update`."""
 
 
 class TokenInfo(_Model):
@@ -1536,6 +1542,18 @@ class QtyTiersAnswer(WriteAnswer):
 
 class LoyaltyAnswer(WriteAnswer):
     result: Optional[LoyaltyTerms]  # type: ignore[assignment]
+
+
+class SaleMessagesResult(_Model):
+    """How the store tells its owner and admins about sales (API revision 2026-12-31)."""
+
+    sale_messages: str
+    """``each``: a message for each sale; ``daily``: one a day, with renewals and refunds;
+    ``off``: none."""
+
+
+class SaleMessagesAnswer(WriteAnswer):
+    result: Optional[SaleMessagesResult]  # type: ignore[assignment]
 
 
 # --- customers: tags, internal notes and blocks (API revision 2026-12-29) ------

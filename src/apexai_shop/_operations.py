@@ -245,6 +245,12 @@ OPERATIONS: Dict[str, Operation] = {
         body=("enabled", "rate", "max_order_pct", "hold_days"),
         uses_idempotency_key=True,
     ),
+    "update_sale_messages": Operation(
+        "PATCH",
+        "/sale-messages",
+        body=("sale_messages",),
+        uses_idempotency_key=True,
+    ),
     "tag_customer": Operation(
         "POST",
         "/customers/{tg_user_id}/tags",

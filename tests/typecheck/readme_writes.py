@@ -142,3 +142,26 @@ with Shop() as shop:
             print("translate again:", text.lang)
 
     shop.items.set_translation(42, "de", remove=True)  # buyers see the original again
+
+# --- customers: tags, notes and blocks ------------------------------------------
+
+from apexai_shop import Completed, ConfirmationRequired, PendingApproval, Shop
+
+with Shop() as shop:
+    customer = shop.customers.get(5000000001)        # needs customers:read
+    print(customer.tags, customer.notes_total, customer.blocked)
+
+    tag_preview = shop.customers.tag(customer.tg_user_id, "vip")
+    if isinstance(tag_preview, ConfirmationRequired):  # nothing changed yet
+        print(tag_preview.effect.summary)
+        if input("Tag them? [y/N] ") == "y":
+            tagged = tag_preview.confirm()
+            if isinstance(tagged, Completed):
+                print("tags now:", tagged.result.tags)
+
+    for row in shop.customers.iter("vip"):
+        print(row.tg_user_id, row.blocked)
+
+    block = shop.customers.block(customer.tg_user_id)
+    if isinstance(block, PendingApproval):           # the owner decides in Telegram
+        print("not blocked yet:", block.effect.summary if block.effect else "")

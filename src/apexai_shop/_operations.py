@@ -60,6 +60,8 @@ OPERATIONS: Dict[str, Operation] = {
     "list_offers": Operation("GET", "/offers", ("status", "limit", "cursor")),
     "get_offer": Operation("GET", "/offers/{offer_id}"),
     "get_item_stock_alerts": Operation("GET", "/items/{item_id}/stock-alerts"),
+    "list_customers": Operation("GET", "/customers", ("tag", "cursor")),
+    "get_customer": Operation("GET", "/customers/{tg_user_id}"),
     # --- writes ------------------------------------------------------------
     "send_broadcast": Operation(
         "POST", "/broadcasts", body=("text",), uses_idempotency_key=True
@@ -242,5 +244,29 @@ OPERATIONS: Dict[str, Operation] = {
         "/loyalty",
         body=("enabled", "rate", "max_order_pct", "hold_days"),
         uses_idempotency_key=True,
+    ),
+    "tag_customer": Operation(
+        "POST",
+        "/customers/{tg_user_id}/tags",
+        body=("tag", "confirmation"),
+        uses_idempotency_key=True,
+    ),
+    "untag_customer": Operation(
+        "POST",
+        "/customers/{tg_user_id}/tags/remove",
+        body=("tag", "confirmation"),
+        uses_idempotency_key=True,
+    ),
+    "add_customer_note": Operation(
+        "POST",
+        "/customers/{tg_user_id}/notes",
+        body=("body", "confirmation"),
+        uses_idempotency_key=True,
+    ),
+    "block_customer": Operation(
+        "POST", "/customers/{tg_user_id}/block", body=("end_access",), uses_idempotency_key=True
+    ),
+    "unblock_customer": Operation(
+        "POST", "/customers/{tg_user_id}/unblock", uses_idempotency_key=True
     ),
 }

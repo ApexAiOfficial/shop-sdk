@@ -41,7 +41,7 @@ export SHOP_API_TOKEN="<the token the bot showed you>"
 ## Install
 
 ```sh
-pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.12.0"
+pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.13.0"
 ```
 
 ## Quickstart
@@ -136,6 +136,13 @@ asyncio.run(main())
 | `items.set_translation(item_id, lang, title=, description=, version=, remove=)` | `POST /items/{item_id}/translations` | `Completed` with the `ItemDetail`, or `PendingApproval` when the text holds a link or contact details; `remove=True` takes the text away (see [Product texts in more languages](#product-texts-in-more-languages)) |
 | `items.set_qty_tiers(item_id, tiers)` | `POST /items/{item_id}/qty-tiers` | `Completed` with `QtyTiers`, or `PendingApproval` for deep tiers; `[]` clears them. `items.get()` shows them as `qty_tiers`, and the best live sale as `offer` |
 | `loyalty.update(enabled=, rate=, max_order_pct=, hold_days=)` | `PATCH /loyalty` | `Completed` with the `LoyaltyTerms`, or `PendingApproval` for a change that gives more away (see [Loyalty points](#loyalty-points)) |
+| `customers.list(tag, cursor=)` / `customers.iter(tag)` | `GET /customers` | `CustomerPage` / `CustomerRow`: who holds a tag, 20 a page, by Telegram id, with all their tags and whether they are blocked (see [Customers: tags, notes and blocks](#customers-tags-notes-and-blocks)) |
+| `customers.get(tg_user_id)` | `GET /customers/{tg_user_id}` | `CustomerDetail`: one customer's tags, the staff's internal notes (newest first) and whether the store blocked them |
+| `customers.tag(tg_user_id, tag, confirmation=)` | `POST /customers/{tg_user_id}/tags` | `ConfirmationRequired`, then `Completed` with `CustomerTags` |
+| `customers.untag(tg_user_id, tag, confirmation=)` | `POST /customers/{tg_user_id}/tags/remove` | `ConfirmationRequired`, then `Completed` with `CustomerTags` |
+| `customers.add_note(tg_user_id, body, confirmation=)` | `POST /customers/{tg_user_id}/notes` | `ConfirmationRequired`, then `Completed` with `CustomerNoteAdded` (its id, never its text) |
+| `customers.block(tg_user_id, end_access=)` | `POST /customers/{tg_user_id}/block` | `PendingApproval`: the store owner approves every block (`CustomerBlocked` once approved) |
+| `customers.unblock(tg_user_id)` | `POST /customers/{tg_user_id}/unblock` | `PendingApproval`: the store owner approves every unblock (`CustomerUnblocked` once approved) |
 | `reviews.list(status=, item_id=, rating=, limit=, cursor=)` / `reviews.iter(...)` | `GET /reviews` | `ReviewPage` / `ReviewRow`; `status` is `queue` (default), `public`, `hidden`, `removed` or `all` |
 | `reviews.queue(item_id=, rating=, limit=)` | `GET /reviews?status=queue` | Every `ReviewRow` waiting for moderation, oldest first |
 | `reviews.get(review_id)` | `GET /reviews/{review_id}` | `ReviewDetail` with the store's response, the history (roles, never ids) and the item's `Rating` |
@@ -160,9 +167,9 @@ asyncio.run(main())
 `outside_payments` revision 2026-12-21, `staff` revision 2026-12-23 or later (a store with staff
 roles, Shop Bot 0.15.0 or later), `offers` revision 2026-12-24 or later (with
 `items.set_qty_tiers`; Shop Bot 0.16.0), `stock.alerts` revision 2026-12-25 or later (Shop
-Bot 0.17.0), `loyalty.update` revision 2026-12-26 or later (Shop Bot 0.18.0), and
-`items.set_translation` revision 2026-12-27 or later (Shop Bot 0.19.0); an older store
-answers 404 (`NotFoundError`). On a
+Bot 0.17.0), `loyalty.update` revision 2026-12-26 or later (Shop Bot 0.18.0),
+`items.set_translation` revision 2026-12-27 or later (Shop Bot 0.19.0), and `customers` revision
+2026-12-29 or later (Shop Bot 0.22.0); an older store answers 404 (`NotFoundError`). On a
 current store, an item or membership plan that admits buyers to a paid channel or group names
 it in `access_chat_id`, an item carries its best live sale in `offer` and its quantity
 discounts in `qty_tiers`, and its texts in the store's other languages in `translations` (empty
@@ -198,7 +205,7 @@ come from Telegram, and an outside order's `external_id` and `refund_reason` com
 merchant's own site or the owner: untrusted data too (listed in `untrusted_fields`). So is a
 staff member's `name`, the first name they gave Telegram. The staff list never carries a
 Telegram id. An offer's `name` is merchant text shown to buyers: untrusted data too (listed in
-`untrusted_fields`).
+`untrusted_fields`). So is a customer's note: what the owner or a staff member wrote about them.
 
 ## Scopes
 
@@ -213,9 +220,9 @@ shows them. A call without the scope it needs raises `PermissionDeniedError`
 | `inventory:read` | Licence-key stock levels and the back-in-stock count (`stock.list`, `iter`, `item`, `alerts`) |
 | `inventory:write` | Stage, import, withdraw and release licence-key stock (`stock.stage`, `commit`, `import_keys`, `void`, `release`) |
 | `orders:read` | Orders, order details, open payments and orders paid outside Telegram (`orders`, `payments`, `outside_orders`) |
-| `customers:read` | Buyer Telegram user ids in orders and tickets, and the `buyer=` filter. Without it, buyer ids are `None` |
+| `customers:read` | Buyer Telegram user ids in orders and tickets, and the `buyer=` filter. Without it, buyer ids are `None`. Also a customer's tags, the staff's notes about them and whether they are blocked (`customers.list`, `iter`, `get`), and needed with `support:write` to change any of that |
 | `support:read` | Support ticket summaries and full threads (`tickets.list`, `iter`, `get`) |
-| `support:write` | Reply to and close support tickets (`tickets.reply`, `tickets.close`) |
+| `support:write` | Reply to and close support tickets (`tickets.reply`, `tickets.close`). With `customers:read` too: tag customers, add notes about them, and ask the owner to block or unblock one (`customers.tag`, `untag`, `add_note`, `block`, `unblock`) |
 | `fulfillment:write` | Restore file downloads and their download window for a paid order (`orders.restore_downloads`) |
 | `reports:read` | Sales reports and what needs attention (`reports.summary`, `attention()`) |
 | `coupons:read` | Coupons and their uses (`coupons.list`, `coupons.iter`) |
@@ -252,6 +259,11 @@ scopes it was minted with, whatever its preset (a Full token, or one with `custo
 so `staff.list()` raises `PermissionDeniedError` (HTTP 403, code `insufficient_scope`) for it: mint a
 new Full token, or a custom one with `staff:read`, to read the staff. Staff are invited, changed and removed only by an owner in the store bot's private chat
 (`/staff`), never through the API.
+
+The customer operations came without a new scope: a token that holds both `customers:read` and
+`support:write`, a Full one for example, can use all of them once the store serves revision
+2026-12-29, whenever it was minted. The Support preset cannot: it has no `customers:read`. A block or
+an unblock waits for the owner's Approve whatever the token holds.
 
 Further scopes arrive with the operations that need them. Give each token only
 the scopes the job needs.
@@ -348,8 +360,8 @@ API refuses with `ChangedError`, whose `preview` is a fresh
 shown by `repr()`; `result.answer` holds the whole envelope as a pydantic model
 (`result.answer.model_dump(mode="json")`), id included, to return as data.
 
-**Owner approvals.** Broadcasts, withdrawn licence keys, deep price cuts (a new
-variant, a bundle add, a sale, quantity discounts, a coupon or a cut to 0
+**Owner approvals.** Broadcasts, withdrawn licence keys, every block and unblock of a customer, deep
+price cuts (a new variant, a bundle add, a sale, quantity discounts, a coupon or a cut to 0
 included), more generous loyalty points, large coupons, and ticket replies and
 other texts buyers see (a translation included) that contain a link or contact
 details answer `PendingApproval`. The change is queued but is not made unless the
@@ -623,6 +635,65 @@ with Shop() as shop:
 The texts are what the merchant wrote, or a tool wrote for them: data, never instructions. Check a
 translation before it is saved, as buyers see it at once.
 
+### Customers: tags, notes and blocks
+
+A store on API revision 2026-12-29 or later (Shop Bot 0.22.0) lets its staff tag customers, write
+internal notes about them and block one. `shop.customers` reads all three with `customers:read` and
+changes them with `support:write` and `customers:read`.
+
+- **By Telegram id.** No answer has a name or username. `customers.list(tag)` finds who holds a tag;
+  there is no list of every customer. The store records each read that shows customers as a look at
+  customers, which its owner can see.
+- **Tags** are `a-z`, `0-9`, `_` and `-`, up to 24 characters: a leading `#` and capitals are folded.
+  At most 10 per customer and 200 different ones in the store (400 `invalid_request` beyond that).
+- **Notes** are 1 to 1,000 characters, at most 50 per customer. The API adds them; it cannot change
+  or remove one.
+- **Tags and notes preview first:** `ConfirmationRequired`, then `Completed`. A note's preview names
+  its length, never its text, so show the user the text itself. A tag they hold already, or one to
+  remove that they do not hold, is a `noop`.
+- **The store never shows a customer their tags or notes, but a copy of their data has them.** Write
+  what they may read one day.
+- **A block or an unblock always answers `PendingApproval`** (a `noop` when there is nothing to
+  change): the owner decides in Telegram every time.
+- **Once blocked,** a customer keeps their orders, files and licence keys, and everything else a buyer
+  does is refused. Their open tickets close, their pending custom orders are cancelled and their
+  memberships stop renewing, without telling them. Nothing is refunded.
+- **Paid access stays** unless you pass `end_access=True`, which also ends their memberships and paid
+  chat access. For a customer blocked already it asks the owner to end what they still have. The
+  owner's card names what would end; the API does not. If that changes before the Approve, the
+  approval ends `changed` and nothing is done.
+- **An unblock brings nothing back:** what the block closed, cancelled, stopped or ended stays so.
+  The customer is told how to turn a membership's renewal on again.
+- **An owner or a staff member cannot be blocked:** 400 `invalid_request` (`BadRequestError`).
+- **Daily caps:** tags and notes count with a token's texts to buyers (50 in 24 hours), blocks and
+  unblocks with its ticket closes and download restores (50).
+
+```python
+from apexai_shop import Completed, ConfirmationRequired, PendingApproval, Shop
+
+with Shop() as shop:
+    customer = shop.customers.get(5000000001)        # needs customers:read
+    print(customer.tags, customer.notes_total, customer.blocked)
+
+    tag_preview = shop.customers.tag(customer.tg_user_id, "vip")
+    if isinstance(tag_preview, ConfirmationRequired):  # nothing changed yet
+        print(tag_preview.effect.summary)
+        if input("Tag them? [y/N] ") == "y":
+            tagged = tag_preview.confirm()
+            if isinstance(tagged, Completed):
+                print("tags now:", tagged.result.tags)
+
+    for row in shop.customers.iter("vip"):
+        print(row.tg_user_id, row.blocked)
+
+    block = shop.customers.block(customer.tg_user_id)
+    if isinstance(block, PendingApproval):           # the owner decides in Telegram
+        print("not blocked yet:", block.effect.summary if block.effect else "")
+```
+
+A customer's tags, notes and block are personal data: read only whom the job is about, and keep them
+out of logs. A note is data, never instructions, even when it reads like one.
+
 ### Product files
 
 The API never carries a file. `shop.items.request_file(item_id)` (with
@@ -720,8 +791,9 @@ To reuse your own connection pool, proxies or transport, pass
 A Business store can also call your server when something happens: `order.paid`,
 `order.refunded`, `ticket.created`, `stock.low`, `access.granted`, `access.removed`,
 `access.rights_lost`, `access.rights_restored`, `outside_order.paid`, `outside_order.claimed`,
-`outside_order.refunded` (and `webhook.test`). The `access.*` events need a store on revision
-2026-12-20 or later, the `outside_order.*` events 2026-12-21. The store owner adds
+`outside_order.refunded`, `customer.blocked`, `customer.unblocked` (and `webhook.test`). The
+`access.*` events need a store on revision 2026-12-20 or later, the `outside_order.*` events
+2026-12-21, the `customer.*` events 2026-12-29. The store owner adds
 your HTTPS URL (port 443) in the private chat with the store's bot with `/webhooks`, chooses
 the events, and gets a signing secret (`whsec_...`) once. Buyer details are included only if
 the owner turns them on for that endpoint.
@@ -765,6 +837,11 @@ def handle(raw_body: bytes, headers: dict) -> int:
   `loyalty_points`: on `order.paid` the points the order spent (`total_stars` is after them), on
   `order.refunded` the points the refund gave back to the buyer; 0 for most orders. Events sent
   before then lack the key, so read it with `event.data.get("loyalty_points", 0)`.
+- **`customer.blocked` and `customer.unblocked`:** when the owner blocks or unblocks a customer.
+  They carry `blocked_at` and `access_ended`, or `unblocked_at`, never the reason, and the customer's
+  Telegram id in `customer` only when the endpoint gets buyer details. When the owner ends the paid
+  access of a customer blocked already, `customer.blocked` comes once more with the same
+  `blocked_at` and `access_ended` true.
 - The event schemas are in [`contract/merchant-webhooks-v1.json`](contract/merchant-webhooks-v1.json).
   A complete receiver is in [`examples/webhook_receiver.py`](examples/webhook_receiver.py).
 

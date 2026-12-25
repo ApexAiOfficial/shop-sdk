@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
-## [0.13.0] - unreleased
+## [0.13.0] - 2026-12-25
 
 Follows the stores' customer tags, notes and blocks (Shop Bot 0.22.0, merchant API revision
 2026-12-29): two reads, five writes and two webhook events. Every change is additive; a store before

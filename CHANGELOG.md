@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
-## [0.14.0] - unreleased
+## [0.14.0] - 2026-12-26
 
 Follows the stores' messages about sales (merchant API revision 2026-12-31); a store before that
 revision answers 404 (`NotFoundError`) for the write. No call, model or field is removed or renamed.
@@ -44,7 +44,7 @@ can answer `PendingApproval`.
   `outside_order_id`. `reprice.py` shows the old and the new price before it asks.
 - The test suite runs every program of the README and of `examples/` against a stand-in store.
 
-## [0.13.1] - unreleased
+## [0.13.1] - 2026-12-26
 
 Follows the stores' new check on ticket replies (merchant API revision 2026-12-30). No call, model
 or field changes.

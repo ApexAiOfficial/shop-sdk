@@ -7,7 +7,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-29"
+            "2026-12-31"
           ],
           "type": "string"
         },
@@ -83,7 +83,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-29"
+            "2026-12-31"
           ],
           "type": "string"
         },
@@ -164,7 +164,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-29"
+            "2026-12-31"
           ],
           "type": "string"
         },
@@ -242,7 +242,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-29"
+            "2026-12-31"
           ],
           "type": "string"
         },
@@ -341,7 +341,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-29"
+            "2026-12-31"
           ],
           "type": "string"
         },
@@ -412,7 +412,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-29"
+            "2026-12-31"
           ],
           "type": "string"
         },
@@ -525,7 +525,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-29"
+            "2026-12-31"
           ],
           "type": "string"
         },
@@ -619,7 +619,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-29"
+            "2026-12-31"
           ],
           "type": "string"
         },
@@ -701,7 +701,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-29"
+            "2026-12-31"
           ],
           "type": "string"
         },
@@ -803,7 +803,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-29"
+            "2026-12-31"
           ],
           "type": "string"
         },
@@ -898,7 +898,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-29"
+            "2026-12-31"
           ],
           "type": "string"
         },
@@ -976,7 +976,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-29"
+            "2026-12-31"
           ],
           "type": "string"
         },
@@ -1047,7 +1047,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-29"
+            "2026-12-31"
           ],
           "type": "string"
         },
@@ -1131,7 +1131,7 @@
         "api_revision": {
           "description": "The contract revision the payload follows.",
           "examples": [
-            "2026-12-29"
+            "2026-12-31"
           ],
           "type": "string"
         },
@@ -1232,7 +1232,7 @@
     }
   ],
   "title": "Shop Bot merchant webhooks, v1",
-  "x-api-revision": "2026-12-29",
+  "x-api-revision": "2026-12-31",
   "x-event-types": [
     "order.paid",
     "order.refunded",

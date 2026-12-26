@@ -5,6 +5,58 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-26
+
+Follows the stores' messages about sales (merchant API revision 2026-12-31); a store before that
+revision answers 404 (`NotFoundError`) for the write. No call, model or field is removed or renamed.
+Two behaviours change, see Changed: a redirect raises, and `membership_plans.set_active(plan_id, True)`
+can answer `PendingApproval`.
+
+### Added
+
+- `shop.sale_messages.update(sale_messages)`, in `Shop` and `AsyncShop`: how the store tells its owner
+  and admins about sales in Telegram, `"each"` sale, `"daily"` or `"off"` (`catalog:write`). `"each"` and
+  `"daily"` change at once; `"off"` answers `PendingApproval` until the store owner taps Approve in
+  Telegram. `SaleMessagesResult` and `SaleMessagesAnswer` are its models.
+- `StoreInfo.sale_messages` (`None` from an older store).
+
+### Changed
+
+- `membership_plans.set_active(plan_id, True)` answers `PendingApproval`: the plan stays off until the
+  store owner taps Approve in Telegram, because a charge that Telegram takes after a member's stop is
+  sent back from the store's balance. A store before revision 2026-12-31 still answers `Completed` at
+  once, so code that switches a plan on must handle both. Switching one off is unchanged.
+- **A redirect is an error.** Only a 2xx answer counts as success now, and the client never follows a
+  redirect, also with an `http_client` you pass in that would: a change could have gone to another
+  address. It raises `ShopError` with the code `http_301`, `http_307` and so on; check `SHOP_API_URL`.
+- The bundled contract copies move to revision 2026-12-31. Besides the above, the descriptions of
+  `set_membership_price` and of a plan's `price_stars` say what a returning member pays, and every
+  price write names both scopes it needs, `catalog:write` and `pricing:write`.
+- The README starts with a program that only connects and prints the store's name and the token's
+  scopes, shows a change of several prices with `RepriceChange`, says before the import program what
+  only the store owner can import, and asks before the async delete. Its webhook handler records an
+  event once and does not take a free claim for a sale.
+- `examples/reply_tickets.py` replies only to the ticket you name, after showing it and asking, and
+  says "sent" only when Telegram took the reply; without a number it lists. `coupon_campaign.py` shows
+  the coupon and asks first. `import_keys.py` names the owner's way when an import is the owner's
+  alone. `low_stock.py` exits with 2, not 1, when the stock could not be read. `orders_to_csv.py`
+  replaces the file only once every order was read, and has the columns `free` and
+  `outside_order_id`. `reprice.py` shows the old and the new price before it asks.
+- The test suite runs every program of the README and of `examples/` against a stand-in store.
+
+## [0.13.1] - 2026-12-26
+
+Follows the stores' new check on ticket replies (merchant API revision 2026-12-30). No call, model
+or field changes.
+
+### Changed
+
+- A ticket reply with 40 or more characters in a row of another buyer's ticket of the last 90 days
+  answers `PendingApproval`, as one with contact details does: the owner taps Approve or Deny in
+  Telegram. `tickets.reply` and the README say so.
+- The bundled contract copies move to revision 2026-12-30: the description of `reply_ticket` alone
+  changed.
+
 ## [0.13.0] - 2026-12-25
 
 Follows the stores' customer tags, notes and blocks (Shop Bot 0.22.0, merchant API revision

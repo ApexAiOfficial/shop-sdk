@@ -1,4 +1,4 @@
-"""Create a limited coupon campaign with an expiry date.
+"""Create a limited coupon campaign with an expiry date, after showing it and asking.
 
 Needs a token with coupons:write. Large coupons wait for owner approval.
 
@@ -11,7 +11,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timedelta, timezone
 
-from apexai_shop import ApprovalTimeoutError, Completed, PendingApproval, Shop
+from apexai_shop import ApprovalTimeoutError, Completed, ConflictError, PendingApproval, Shop
 
 
 def main() -> int:
@@ -37,14 +37,32 @@ def main() -> int:
         parser.error("--timeout must be 0 or greater")
 
     expires_at = datetime.now(timezone.utc) + timedelta(days=args.days)
+    print(
+        f"Coupon {args.code}: {args.pct_off}% off, {args.max_uses} uses, "
+        f"{args.per_user_max_uses} per buyer, expires {expires_at:%Y-%m-%d %H:%M} UTC."
+    )
+    if input("Create this coupon? Buyers can use it at once. [y/N] ").strip().lower() != "y":
+        print("No coupon was created.")
+        return 0
+
     with Shop() as shop:
-        result = shop.coupons.create(
-            args.code,
-            args.pct_off,
-            max_uses=args.max_uses,
-            per_user_max_uses=args.per_user_max_uses,
-            expires_at=expires_at,
-        )
+        try:
+            result = shop.coupons.create(
+                args.code,
+                args.pct_off,
+                max_uses=args.max_uses,
+                per_user_max_uses=args.per_user_max_uses,
+                expires_at=expires_at,
+            )
+        except ConflictError as exc:
+            if exc.code != "already_exists":
+                raise
+            print(f"A coupon with the code {args.code} already exists; nothing was changed.")
+            print("Choose another code, or change that coupon with shop.coupons.update().")
+            return 1
+        if isinstance(result, Completed) and result.noop:
+            print(f"Coupon {result.result.code} exists already with these terms; nothing was changed.")
+            return 0
         if isinstance(result, Completed):
             expiry = result.result.expires_at
             expiry_text = expiry.strftime("%Y-%m-%d") if expiry is not None else "no expiry"

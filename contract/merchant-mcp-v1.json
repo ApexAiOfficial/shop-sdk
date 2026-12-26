@@ -1,5 +1,5 @@
 {
-  "api_revision": "2026-12-29",
+  "api_revision": "2026-12-31",
   "path": "/api/merchant/v1/mcp",
   "protocol_versions": [
     "2025-11-25",
@@ -77,6 +77,7 @@
     "update_coupon": "coupons:write",
     "update_item": "catalog:write",
     "update_loyalty": "catalog:write",
+    "update_sale_messages": "catalog:write",
     "update_variant": "catalog:write",
     "void_keys": "inventory:write",
     "withhold_review": "reviews:write"
@@ -90,7 +91,7 @@
         "readOnlyHint": true,
         "title": "Store and token"
       },
-      "description": "Get this store's identity, API contract revision and loyalty-points terms.",
+      "description": "Get this store's identity, API contract revision, loyalty-points terms and how its owner hears of sales.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {},
@@ -205,6 +206,24 @@
               "name": {
                 "title": "Name",
                 "type": "string"
+              },
+              "sale_messages": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "each",
+                      "daily",
+                      "off"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "How the owner and the admins hear of sales in Telegram (update_sale_messages changes it): each sale, one message a day, or none; always present from 2026-12-31.",
+                "title": "Sale Messages"
               },
               "tier": {
                 "enum": [
@@ -3965,7 +3984,7 @@
                 "type": "integer"
               },
               "price_stars": {
-                "description": "What a new member or a rejoin pays every 30 days.",
+                "description": "What a new member, or one who joins again, pays every 30 days. A member who takes up an ended subscription again in Telegram pays the price it had.",
                 "title": "Price Stars",
                 "type": "integer"
               },
@@ -13495,7 +13514,7 @@
         "readOnlyHint": false,
         "title": "Reply to support ticket"
       },
-      "description": "Reply to a support ticket as the store: the buyer gets it from the bot at once (1 to 4,000 characters, never cut). A reply with a link, @mention, email or phone number needs the owner's approval. A closed ticket takes no reply.",
+      "description": "Reply to a support ticket as the store: the buyer gets it from the bot at once (1 to 4,000 characters, never cut). A reply with a link, @mention, email or phone number, or with 40 or more characters in a row of another buyer's recent ticket, needs the owner's approval. A closed ticket takes no reply.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -14445,7 +14464,7 @@
         "readOnlyHint": false,
         "title": "Set membership price"
       },
-      "description": "Set a membership plan's price (1 to 10,000 Stars every 30 days), in two calls: the first returns the effect (new joins and rejoins pay it; live members keep their locked price; Join links already sent are refused) and a confirmation, the second passes that confirmation once the user agrees. A cut to under half the price needs the owner's approval.",
+      "description": "Set a membership plan's price (1 to 10,000 Stars every 30 days), in two calls: the first returns the effect (whoever joins, or joins again, pays it; live members keep their locked price, and so does a member who takes up an ended subscription again in Telegram; Join links already sent are refused) and a confirmation, the second passes that confirmation once the user agrees. It needs pricing:write too, and a cut to under half the price needs the owner's approval.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -14614,7 +14633,7 @@
                 "type": "integer"
               },
               "price_stars": {
-                "description": "What a new member or a rejoin pays every 30 days.",
+                "description": "What a new member, or one who joins again, pays every 30 days. A member who takes up an ended subscription again in Telegram pays the price it had.",
                 "title": "Price Stars",
                 "type": "integer"
               },
@@ -14741,7 +14760,7 @@
         "readOnlyHint": false,
         "title": "Switch membership plan"
       },
-      "description": "Switch a membership plan on or off. Turning it off takes two calls (the first returns the effect: non-members can no longer join or buy its category's members-only items, live members keep access; the second passes the confirmation once the user agrees); turning it on applies at once.",
+      "description": "Switch a membership plan on or off. Turning it off takes two calls (the first returns the effect: non-members can no longer join or buy its category's members-only items, live members keep access; the second passes the confirmation once the user agrees); turning it on needs the owner's approval, because a charge that Telegram takes after a member's stop is sent back from the store's balance.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -14908,7 +14927,7 @@
                 "type": "integer"
               },
               "price_stars": {
-                "description": "What a new member or a rejoin pays every 30 days.",
+                "description": "What a new member, or one who joins again, pays every 30 days. A member who takes up an ended subscription again in Telegram pays the price it had.",
                 "title": "Price Stars",
                 "type": "integer"
               },
@@ -19421,6 +19440,222 @@
         "type": "object"
       },
       "title": "Unblock customer"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Update sale messages"
+      },
+      "description": "Choose how the store tells its owner and admins about sales in Telegram: each (a message for each sale), daily (one message a day, with renewals and refunds) or off (none). Off needs the owner's approval; each and daily are direct. After off, only sales from the change on are told. Buyers see nothing of it.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "sale_messages": {
+            "enum": [
+              "each",
+              "daily",
+              "off"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "sale_messages"
+        ],
+        "type": "object"
+      },
+      "name": "update_sale_messages",
+      "outputSchema": {
+        "$defs": {
+          "ApprovalInfo": {
+            "additionalProperties": false,
+            "properties": {
+              "expires_at": {
+                "description": "The owner's Approve must come before this; nothing changes until it does.",
+                "format": "date-time",
+                "title": "Expires At",
+                "type": "string"
+              },
+              "id": {
+                "description": "Check the outcome with get_approval (GET /approvals/{id}).",
+                "title": "Id",
+                "type": "integer"
+              },
+              "reasons": {
+                "description": "Why this change needs the store owner.",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Reasons",
+                "type": "array"
+              },
+              "status": {
+                "title": "Status",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "expires_at",
+              "reasons"
+            ],
+            "title": "ApprovalInfo",
+            "type": "object"
+          },
+          "ConfirmationInfo": {
+            "additionalProperties": false,
+            "properties": {
+              "expires_at": {
+                "format": "date-time",
+                "title": "Expires At",
+                "type": "string"
+              },
+              "id": {
+                "description": "Single use; pass it back as confirmation once the user agrees.",
+                "title": "Id",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "expires_at"
+            ],
+            "title": "ConfirmationInfo",
+            "type": "object"
+          },
+          "Effect": {
+            "additionalProperties": false,
+            "properties": {
+              "details": {
+                "additionalProperties": true,
+                "title": "Details",
+                "type": "object"
+              },
+              "summary": {
+                "description": "One line for the user: what the change does.",
+                "title": "Summary",
+                "type": "string"
+              }
+            },
+            "required": [
+              "summary",
+              "details"
+            ],
+            "title": "Effect",
+            "type": "object"
+          },
+          "SaleMessagesResult": {
+            "additionalProperties": false,
+            "properties": {
+              "sale_messages": {
+                "enum": [
+                  "each",
+                  "daily",
+                  "off"
+                ],
+                "title": "Sale Messages",
+                "type": "string"
+              }
+            },
+            "required": [
+              "sale_messages"
+            ],
+            "title": "SaleMessagesResult",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ApprovalInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ConfirmationInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effect": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Effect"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What to do next, for an agent.",
+            "title": "Next"
+          },
+          "noop": {
+            "description": "True when nothing needed to change.",
+            "title": "Noop",
+            "type": "boolean"
+          },
+          "replayed": {
+            "description": "True when this is the stored answer of an earlier identical request.",
+            "title": "Replayed",
+            "type": "boolean"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SaleMessagesResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "done",
+              "confirmation_required",
+              "pending_approval"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "replayed",
+          "noop",
+          "result",
+          "confirmation",
+          "approval",
+          "effect",
+          "next"
+        ],
+        "title": "SaleMessagesAnswer",
+        "type": "object"
+      },
+      "title": "Update sale messages"
     }
   ]
 }

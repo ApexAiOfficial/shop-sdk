@@ -21,7 +21,7 @@ Security fixes go into the latest release.
 
 | Version | Supported |
 | --- | --- |
-| 0.1.x | yes |
+| the latest release | yes |
 
 ## Scope
 

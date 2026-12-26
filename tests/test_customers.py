@@ -316,9 +316,3 @@ def test_the_changelog_names_the_release():
     entry = " ".join(changelog[changelog.index("## [0.13.0]"):changelog.index("## [0.12.0]")].split())
     for needle in ("API revision 2026-12-29", "Shop Bot 0.22.0", "`shop.customers`", "`customer.blocked`", "`customer.unblocked`"):
         assert needle in entry, needle
-
-
-def test_the_version_is_0_13_0():
-    assert apexai_shop.__version__ == "0.13.0"
-    assert 'version = "0.13.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert "shop-sdk@v0.13.0" in (ROOT / "README.md").read_text(encoding="utf-8")

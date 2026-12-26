@@ -64,7 +64,7 @@ def test_operation_table_matches_contract_paths(contract):
     in_contract = {(method, path) for method, path, _ in _operations(contract)}
     in_table = {(op.method, op.path) for op in OPERATIONS.values()}
     assert in_table == in_contract
-    assert len(OPERATIONS) == len(in_contract) == 73
+    assert len(OPERATIONS) == len(in_contract) == 74
 
 
 def test_operation_ids_match(contract):
@@ -330,6 +330,11 @@ def test_approval_only_writes_have_a_pending_202(contract):
     assert "set_item_translation" in approval_only
     # Revision 2026-12-29: a block and an unblock always wait for the owner; they never preview.
     assert {"block_customer", "unblock_customer"} <= approval_only
+    # Revision 2026-12-31: switching the sale messages off waits for the owner; the write never previews.
+    assert "update_sale_messages" in approval_only
+    # And a membership plan: switched on it waits for the owner, switched off it previews.
+    switched = contract["paths"]["/membership-plans/{plan_id}/active"]["post"]["responses"]["202"]["description"]
+    assert "confirmation_required" in switched and "pending_approval" in switched
     assert "202" not in contract["paths"]["/offers/{offer_id}/end"]["post"]["responses"]
     for operation_id in approval_only:
         assert not confirmable(operation_id), operation_id
@@ -497,6 +502,8 @@ def test_mcp_contract_scopes_every_operation(contract):
     assert required["update_loyalty"] == {"catalog:write", "pricing:write"}
     # Revision 2026-12-27: a translation is catalog text, never a price.
     assert required["set_item_translation"] == {"catalog:write"}
+    # Revision 2026-12-31: how the owner hears of sales touches no price and no buyer.
+    assert required["update_sale_messages"] == {"catalog:write"}
     # Revision 2026-12-29: who a customer is stays behind customers:read, for the writes too.
     assert required["list_customers"] == required["get_customer"] == {"customers:read"}
     for operation_id in ("tag_customer", "untag_customer", "add_customer_note", "block_customer", "unblock_customer"):

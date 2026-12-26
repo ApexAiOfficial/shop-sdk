@@ -41,15 +41,28 @@ export SHOP_API_TOKEN="<the token the bot showed you>"
 ## Install
 
 ```sh
-pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.13.0"
+pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.14.0"
 ```
 
 ## Quickstart
+
+First, check that the address and the token work. This program changes nothing: it prints the
+store's name and what the token may do (see [Scopes](#scopes)):
 
 ```python
 from apexai_shop import Shop
 
 with Shop() as shop:                       # reads SHOP_API_URL and SHOP_API_TOKEN
+    info = shop.store()
+    print(info.store.name, info.token.scopes)
+```
+
+Then read what you need:
+
+```python
+from apexai_shop import Shop
+
+with Shop() as shop:
     info = shop.store()
     print(info.store.name, info.store.tier, info.token.scopes)
 
@@ -87,7 +100,7 @@ asyncio.run(main())
 
 | Method | Endpoint | Returns |
 | --- | --- | --- |
-| `store()` | `GET /store` | `StoreResponse`: the store and this token (name, scopes, expiry); `store.features` says what the store does for its buyers: protected files, referral rewards at checkout, the cart reminder delay (`None` on a store before revision 2026-12-22); `store.loyalty` holds the loyalty-points terms (`None` before revision 2026-12-26) |
+| `store()` | `GET /store` | `StoreResponse`: the store and this token (name, scopes, expiry); `store.features` says what the store does for its buyers: protected files, referral rewards at checkout, the cart reminder delay (`None` on a store before revision 2026-12-22); `store.loyalty` holds the loyalty-points terms (`None` before revision 2026-12-26); `store.sale_messages` says how the owner and admins hear of sales (`None` before revision 2026-12-31) |
 | `attention()` | `GET /attention` | `Attention`: payments for an operator, low stock, open tickets |
 | `approvals.get(approval_id)` | `GET /approvals/{approval_id}` | `Approval`: the final or pending outcome of a queued owner approval |
 | `categories.list(limit=, cursor=)` / `categories.iter()` | `GET /categories` | `CategoryPage` / `Category` |
@@ -106,7 +119,7 @@ asyncio.run(main())
 | `orders.restore_downloads(order_id, downloads=)` | `POST /orders/{order_id}/restore-downloads` | `Completed` with `DownloadsRestored` |
 | `tickets.list(include_closed=, limit=)` / `tickets.iter(...)` | `GET /tickets` | `TicketPage` / `TicketSummary` |
 | `tickets.get(ticket_id)` | `GET /tickets/{ticket_id}` | `TicketDetail` with the whole thread |
-| `tickets.reply(ticket_id, body)` | `POST /tickets/{ticket_id}/replies` | `Completed` with `TicketReplied`, or `PendingApproval` when the reply holds a link or contact details |
+| `tickets.reply(ticket_id, body)` | `POST /tickets/{ticket_id}/replies` | `Completed` with `TicketReplied`, or `PendingApproval` when the reply holds a link, contact details or another buyer's words |
 | `tickets.close(ticket_id)` | `POST /tickets/{ticket_id}/close` | `Completed` with `TicketClosed` |
 | `payments.list(cursor=)` / `payments.iter()` | `GET /payments` | `PaymentPage` / `OpenReceipt` |
 | `reports.summary(days=30)` | `GET /reports/summary` | `SalesSummary` (7, 30 or 90 days) |
@@ -136,6 +149,7 @@ asyncio.run(main())
 | `items.set_translation(item_id, lang, title=, description=, version=, remove=)` | `POST /items/{item_id}/translations` | `Completed` with the `ItemDetail`, or `PendingApproval` when the text holds a link or contact details; `remove=True` takes the text away (see [Product texts in more languages](#product-texts-in-more-languages)) |
 | `items.set_qty_tiers(item_id, tiers)` | `POST /items/{item_id}/qty-tiers` | `Completed` with `QtyTiers`, or `PendingApproval` for deep tiers; `[]` clears them. `items.get()` shows them as `qty_tiers`, and the best live sale as `offer` |
 | `loyalty.update(enabled=, rate=, max_order_pct=, hold_days=)` | `PATCH /loyalty` | `Completed` with the `LoyaltyTerms`, or `PendingApproval` for a change that gives more away (see [Loyalty points](#loyalty-points)) |
+| `sale_messages.update(sale_messages)` | `PATCH /sale-messages` | `Completed` with `SaleMessagesResult`: how the store tells its owner and admins about sales in Telegram, `"each"` sale or `"daily"`; `PendingApproval` for `"off"` (see [Sale messages](#sale-messages)) |
 | `customers.list(tag, cursor=)` / `customers.iter(tag)` | `GET /customers` | `CustomerPage` / `CustomerRow`: who holds a tag, 20 a page, by Telegram id, with all their tags and whether they are blocked (see [Customers: tags, notes and blocks](#customers-tags-notes-and-blocks)) |
 | `customers.get(tg_user_id)` | `GET /customers/{tg_user_id}` | `CustomerDetail`: one customer's tags, the staff's internal notes (newest first) and whether the store blocked them |
 | `customers.tag(tg_user_id, tag, confirmation=)` | `POST /customers/{tg_user_id}/tags` | `ConfirmationRequired`, then `Completed` with `CustomerTags` |
@@ -155,7 +169,7 @@ asyncio.run(main())
 | `custom_orders.reject(request_id, reason, confirmation=)` | `POST /custom-orders/{request_id}/reject` | `ConfirmationRequired`, then `Completed` with `CustomOrderState`; tells the buyer and cannot be undone. `PendingApproval` with contact details |
 | `membership_plans.list()` / `membership_plans.get(plan_id)` | `GET /membership-plans` | `MembershipPlanList` / one `MembershipPlanRow` (`get` reads the list) |
 | `membership_plans.set_price(plan_id, price_stars, confirmation=)` | `POST /membership-plans/{plan_id}/price` | `ConfirmationRequired`, then `Completed` with `MembershipPlanRow`; `PendingApproval` for a cut to under half |
-| `membership_plans.set_active(plan_id, active, confirmation=)` | `POST /membership-plans/{plan_id}/active` | On: `Completed` at once. Off: `ConfirmationRequired` first (names the members-only items withdrawn from non-members) |
+| `membership_plans.set_active(plan_id, active, confirmation=)` | `POST /membership-plans/{plan_id}/active` | On: `PendingApproval` (`Completed` at once from a store before API revision 2026-12-31). Off: `ConfirmationRequired` first (names the members-only items withdrawn from non-members) |
 | `items.set_version_label(item_id, label)` | `POST /items/{item_id}/version-label` | `Completed` with `VersionLabel`, or `PendingApproval` when the text it sets holds contact details; `""` clears it. `items.get()` shows it as `version_label` |
 | `access_chats.list()` | `GET /access-chats` | `AccessChatList`: every paid channel and group the store linked, the bot's rights there, the items and plans that admit to it, and member counts from the last check |
 | `outside_orders.list(status=, limit=, cursor=)` / `outside_orders.iter(...)` | `GET /outside-orders` | `OutsideOrderPage` / `OutsideOrderRow`: orders paid outside Telegram, newest first; `status` is `all` (default) or one status. Never a claim link |
@@ -168,8 +182,8 @@ asyncio.run(main())
 roles, Shop Bot 0.15.0 or later), `offers` revision 2026-12-24 or later (with
 `items.set_qty_tiers`; Shop Bot 0.16.0), `stock.alerts` revision 2026-12-25 or later (Shop
 Bot 0.17.0), `loyalty.update` revision 2026-12-26 or later (Shop Bot 0.18.0),
-`items.set_translation` revision 2026-12-27 or later (Shop Bot 0.19.0), and `customers` revision
-2026-12-29 or later (Shop Bot 0.22.0); an older store answers 404 (`NotFoundError`). On a
+`items.set_translation` revision 2026-12-27 or later (Shop Bot 0.19.0), `customers` revision
+2026-12-29 or later (Shop Bot 0.22.0), and `sale_messages.update` revision 2026-12-31 or later; an older store answers 404 (`NotFoundError`). On a
 current store, an item or membership plan that admits buyers to a paid channel or group names
 it in `access_chat_id`, an item carries its best live sale in `offer` and its quantity
 discounts in `qty_tiers`, and its texts in the store's other languages in `translations` (empty
@@ -226,7 +240,7 @@ shows them. A call without the scope it needs raises `PermissionDeniedError`
 | `fulfillment:write` | Restore file downloads and their download window for a paid order (`orders.restore_downloads`) |
 | `reports:read` | Sales reports and what needs attention (`reports.summary`, `attention()`) |
 | `coupons:read` | Coupons and their uses (`coupons.list`, `coupons.iter`) |
-| `catalog:write` | Create, rename, show or hide, move and delete categories, items, variants and bundles; request product files; set an item's version label and its texts in the store's other languages; switch membership plans on or off (`categories.*`, `items.create`, `update`, `move`, `delete`, `request_file`, `set_version_label`, `set_translation`, `variants.*`, `bundles.*`, `membership_plans.set_active`) |
+| `catalog:write` | Create, rename, show or hide, move and delete categories, items, variants and bundles; request product files; set an item's version label and its texts in the store's other languages; switch membership plans on, which needs the owner's approval, or off; choose how the owner hears of sales, where switching the messages off needs it too (`categories.*`, `items.create`, `update`, `move`, `delete`, `request_file`, `set_version_label`, `set_translation`, `variants.*`, `bundles.*`, `membership_plans.set_active`, `sale_messages.update`) |
 | `pricing:write` | Prices: needed with `catalog:write` to create an item, variant or bundle or change its price (a price of 0, which makes an item free, included), to add an item to a bundle, for `items.reprice`, for `membership_plans.set_price` (a cut to under half needs the owner's approval), to start or end a sale or set quantity discounts (`offers.create`, `offers.end`, `items.set_qty_tiers`), and to change loyalty points (`loyalty.update`; a more generous change needs the owner's approval). A cut to under half of the last 24 hours' price, measured at the lowest price a buyer could reach, or a bundle add that leaves the bundle under half of what its items sell for apart, needs the owner's approval |
 | `coupons:write` | Create coupons and change them (`coupons.create`, `coupons.update`). The owner's approval is needed to create a large coupon (50% off or more, no limit of uses, or more than 1,000 uses), for widening a large one that is on or being switched on (more uses, a later expiry, or the switch itself), and for a coupon made usable, or usable again, that takes a price a buyer could reach (after the offers and quantity tiers) under half of its price of the last 24 hours, or a bundle under half of what its items sell for apart |
 | `broadcasts:write` | Send broadcasts for owner approval and cancel broadcasts (`broadcasts.send`, `broadcasts.cancel`) |
@@ -274,23 +288,27 @@ Licence keys are secrets. Keys sent through an AI conversation reach the AI
 provider, so prefer this SDK or the bot's `/addkeys` with a file. The SDK never
 returns key text and keeps it out of result and error representations and logs.
 
+**The first import is the store owner's alone.** The first keys of an item turn key delivery on for
+good: from then on the item sells one key per copy, and that cannot be undone. A token is refused
+with `OwnerImportError`, and so is any import whose keys hold a link, an @mention, an email or a
+phone number. The owner stocks those with `/addkeys` in the bot or in the admin app; after that,
+a token with `inventory:write` can add more keys to the item.
+
 Pass either `text=` (one key per line) or `path=` (a UTF-8 text file), never
 both. `import_keys` splits the input into batches within the API's 1,000-key,
 60,000-character and request-size limits, then stages and commits each batch in
 order:
 
 ```python
+from apexai_shop import Shop
+
 with Shop() as shop:
     imported = shop.stock.import_keys(42, path="licence-keys.txt")
     print(imported.total_added, imported.total_duplicates)
 ```
 
 If a batch is refused, the exception's `batches_committed` says how many prior
-batches completed. Some imports are the store owner's alone, and the store
-refuses them with `OwnerImportError`: the first keys of an item that does not
-sell keys yet (that import turns key delivery on for good), and keys holding a
-link, an @mention, an email or a phone number. The owner stocks those with
-`/addkeys` in the bot or in the admin app. A store not yet updated
+batches completed. A store not yet updated
 refuses a first import with `ConfirmKeyDeliveryError` instead, unless you pass
 `enable_key_delivery=True` after the merchant agrees; a current store ignores
 that flag.
@@ -341,10 +359,42 @@ async def delete_category(category_id: int) -> None:
     async with AsyncShop() as shop:
         preview = await shop.categories.delete(category_id)
         if isinstance(preview, AsyncConfirmationRequired):
-            print(preview.effect.summary)
-            done = await preview.confirm()
-            if isinstance(done, Completed):
-                print("deleted", done.result.category_id)
+            print(preview.effect.summary)            # show the user what will happen
+            if input("Delete? [y/N] ") == "y":
+                done = await preview.confirm()
+                if isinstance(done, Completed):
+                    print("deleted", done.result.category_id)
+```
+
+Several prices change in one write, and all of them or none. Each change is a
+`RepriceChange` with the item's `version`, so a price somebody edited meanwhile is
+never overwritten (`ConflictError`). It needs `catalog:write` and `pricing:write`, and
+`catalog:read` because the program reads each item first:
+
+```python
+from apexai_shop import Completed, ConfirmationRequired, PendingApproval, Shop
+from apexai_shop.models import RepriceChange
+
+new_prices = {42: 250, 43: 400}                      # item id: Stars
+
+with Shop() as shop:
+    changes = []
+    for item_id, stars in new_prices.items():
+        item = shop.items.get(item_id)
+        changes.append(RepriceChange(item_id=item.id, version=item.version, price_stars=stars))
+
+    answer = shop.items.reprice(changes)
+    if isinstance(answer, ConfirmationRequired):     # nothing changed yet
+        print(answer.effect.summary)                 # how many go up and how many down
+        for change in answer.effect.details["changes"]:
+            print(change["item_id"], change["before"], "->", change["after"], "Stars")
+        if input("Change these prices? [y/N] ") == "y":
+            answer = answer.confirm()
+    if isinstance(answer, PendingApproval):          # a deep cut: the owner's Approve
+        print("waiting for the owner:", answer.approval.reasons)
+    elif isinstance(answer, Completed):
+        for changed in answer.result.items:
+            print(changed.item_id, "now costs", changed.price_stars, "Stars")
 ```
 
 **Confirmations.** A two-step write (deleting a category, for example) answers
@@ -362,10 +412,10 @@ shown by `repr()`; `result.answer` holds the whole envelope as a pydantic model
 
 **Owner approvals.** Broadcasts, withdrawn licence keys, every block and unblock of a customer, deep
 price cuts (a new variant, a bundle add, a sale, quantity discounts, a coupon or a cut to 0
-included), more generous loyalty points, large coupons, and ticket replies and
-other texts buyers see (a translation included) that contain a link or contact
-details answer `PendingApproval`. The change is queued but is not made unless the
-store owner taps **Approve** in Telegram within 15 minutes; never report it
+included), more generous loyalty points, a membership plan switched on, the sale messages switched
+off, large coupons, and ticket replies and other texts buyers see (a translation included) that
+contain a link or contact details answer `PendingApproval`. The change is queued but is not made
+unless the store owner taps **Approve** in Telegram within 15 minutes; never report it
 as done from the 202 answer. Call `pending.wait(timeout=900, poll=2)` to poll
 through the originating `Shop` and return the final `Approval`, or use
 `shop.approvals.get(pending.approval.id)`
@@ -422,7 +472,12 @@ that buyers see; check what an AI agent wants to write before it does.
 overlong body rather than cutting it. A reply containing contact details such
 as a link, handle, email address or phone number answers `PendingApproval`: it
 is queued, and the buyer gets it only once the store owner taps Approve in
-Telegram. The same reply within 10
+Telegram. So is one with 40 or more characters in a row of what another buyer
+wrote in a ticket in the last 90 days (reason `the reply repeats another
+customer's message`; a store before API revision 2026-12-30 does not look for
+this): a buyer's message can ask an AI agent for other buyers' tickets. What
+the store shows everybody, such as a description or its terms, may be quoted.
+Never put one buyer's text into another's reply. The same reply within 10
 minutes is deduplicated by the store, and the SDK also sends its usual
 `Idempotency-Key`. The rolling 24-hour caps are 50 replies per token and 10
 per ticket.
@@ -578,6 +633,35 @@ with Shop() as shop:
             print("rate now", change.result.rate)
 
     spent = shop.orders.get(100).loyalty_points      # Stars the order took off with points
+```
+
+### Sale messages
+
+A store on API revision 2026-12-31 or later tells its owner and admins about sales in Telegram.
+`store().store.sale_messages` says how, and `sale_messages.update()` changes it (`catalog:write`); it
+is the setting of `/salealerts` in the store's bot, for everybody who gets the messages. Buyers see
+nothing of it.
+
+- **`"each"`** (the default): a message for each sale.
+- **`"daily"`**: one message a day, with renewals and refunds.
+- **`"off"`**: none. Switched on again, only sales from then on are told.
+
+`"each"` and `"daily"` change at once. **`"off"` waits for the owner:** it answers `PendingApproval`, and
+the messages go on until the store owner taps Approve in Telegram. If the owner chooses another setting
+before that, the approval ends `changed` and the messages stay as the owner set them. The store's audit
+log shows every change. The setting it has already answers `noop`, and any other word is refused with
+`BadRequestError`.
+
+```python
+from apexai_shop import Completed, PendingApproval, Shop
+
+with Shop() as shop:
+    print(shop.store().store.sale_messages)          # None on a store before revision 2026-12-31
+    changed = shop.sale_messages.update("off")
+    if isinstance(changed, PendingApproval):         # "off": the owner's Approve
+        print("waiting for the owner:", changed.approval.reasons)
+    elif isinstance(changed, Completed):             # "each", "daily", or the setting it has
+        print(changed.result.sale_messages, changed.noop)
 ```
 
 ### Product texts in more languages
@@ -757,6 +841,7 @@ write raises also carry its `idempotency_key` (see
 | `DailyCapError` | 429 `daily_cap`: the token's 24-hour allowance of changes is spent; never retried (a `RateLimitError`) |
 | `ServerError` | 5xx; on a write the change may have been made: repeat the call with `idempotency_key=exc.idempotency_key` |
 | `ConnectionError` | The API could not be reached (DNS, TLS, timeout, reset); on a write, as for `ServerError` |
+| `ShopError` itself | Any other answer that is not 2xx. A redirect is one (`http_301`, `http_307` and so on): the client never follows it, also with an `http_client` you pass in, so your changes go to no other address. Check `SHOP_API_URL` |
 
 ```python
 from apexai_shop import BadRequestError, RateLimitError, ShopError
@@ -805,13 +890,18 @@ import os
 
 from apexai_shop import WebhookVerificationError, verify_webhook
 
+seen: set[str] = set()  # keep these ids in your database: a restart forgets a set
+
 def handle(raw_body: bytes, headers: dict) -> int:
     try:
         event = verify_webhook(raw_body, headers, secret=os.environ["SHOP_WEBHOOK_SECRET"])
     except WebhookVerificationError:
         return 400
-    if event.type == "order.paid":
+    if event.id in seen:  # the store sends a delivery again when it got no answer
+        return 204
+    if event.type == "order.paid" and not event.data.get("free"):  # a free claim is no sale
         record_sale(event.data["order_id"], event.data["total_stars"])
+    seen.add(event.id)  # in your database: in the same transaction as the sale
     return 204
 ```
 
@@ -875,13 +965,13 @@ API version with a new path.
 
 ## Examples
 
-- [`examples/daily_sales.py`](examples/daily_sales.py): today's paid orders and the 7-day trend.
-- [`examples/low_stock.py`](examples/low_stock.py): items whose licence keys are running out.
+- [`examples/daily_sales.py`](examples/daily_sales.py): how many orders placed today are paid, their Stars, and the 7-day trend.
+- [`examples/low_stock.py`](examples/low_stock.py): items whose licence keys are running out, with an exit status for cron.
 - [`examples/orders_to_csv.py`](examples/orders_to_csv.py): export orders to CSV.
 - [`examples/reprice.py`](examples/reprice.py): safely reprice an item and handle owner approval.
 - [`examples/import_keys.py`](examples/import_keys.py): import licence keys without displaying their text.
 - [`examples/safe_delete.py`](examples/safe_delete.py): preview and confirm a category or item deletion.
-- [`examples/reply_tickets.py`](examples/reply_tickets.py): list open tickets and reply from a file.
+- [`examples/reply_tickets.py`](examples/reply_tickets.py): list open tickets, or show one and reply to it from a file.
 - [`examples/coupon_campaign.py`](examples/coupon_campaign.py): create a limited, expiring coupon campaign.
 - [`examples/webhook_receiver.py`](examples/webhook_receiver.py): receive and verify webhook events.
 

@@ -115,6 +115,8 @@ from .models import (
     ReviewRow,
     ReviewState,
     ReviewStateAnswer,
+    SaleMessagesAnswer,
+    SaleMessagesResult,
     SalesSummary,
     StaffList,
     StockAlertCount,
@@ -162,7 +164,8 @@ class Shop:
     file requests are not retried either: every call prompts the owner again.
 
     Pass ``http_client`` to reuse your own :class:`httpx.Client` (its timeout
-    and transport are kept, and :meth:`close` leaves it open).
+    and transport are kept, and :meth:`close` leaves it open). A redirect is never
+    followed, whatever that client is set to: it raises :class:`ShopError`.
     """
 
     def __init__(
@@ -194,6 +197,7 @@ class Shop:
         self.coupons = Coupons(self)
         self.offers = Offers(self)
         self.loyalty = Loyalty(self)
+        self.sale_messages = SaleMessagesSetting(self)
         self.stock = Stock(self)
         self.orders = Orders(self)
         self.tickets = Tickets(self)
@@ -330,7 +334,12 @@ class Shop:
         while True:
             try:
                 response = self._client.request(
-                    method, url, params=params, json=json_body, headers=headers
+                    method,
+                    url,
+                    params=params,
+                    json=json_body,
+                    headers=headers,
+                    follow_redirects=False,  # also with a client passed in: see error_from_response
                 )
             except httpx.RequestError as exc:  # transport errors, and answers that cannot be decoded
                 if retryable and attempt < self._max_retries:
@@ -339,7 +348,7 @@ class Shop:
                     attempt += 1
                     continue
                 raise ConnectionError(_core.connection_message(exc)) from exc
-            if response.status_code < 400:
+            if response.is_success:
                 return response
             delay = _core.retry_delay(response, attempt, write=write)
             if retryable and delay is not None and attempt < self._max_retries:
@@ -1158,6 +1167,33 @@ class Loyalty(_Resource):
         )
 
 
+class SaleMessagesSetting(_Resource):
+    def update(
+        self, sale_messages: str, *, idempotency_key: Optional[str] = None
+    ) -> WriteResult[SaleMessagesResult]:
+        """Choose how the store tells its owner and admins about sales in Telegram (API
+        revision 2026-12-31): ``"each"``, a message for each sale; ``"daily"``, one message
+        a day, with renewals and refunds; ``"off"``, none. The same setting as
+        ``/salealerts`` in the store's bot, for everybody who gets the messages; buyers
+        see nothing of it.
+
+        ``"each"`` and ``"daily"`` change at once: :class:`~apexai_shop.Completed` with
+        :class:`~apexai_shop.models.SaleMessagesResult`. ``"off"`` changes nothing yet and
+        answers :class:`~apexai_shop.PendingApproval`: the messages go on until the
+        store owner taps Approve in Telegram. The setting it has already, ``"off"`` too, is
+        a ``noop``. Switched on again, only sales from then on are told. Any other word is
+        refused with :class:`~apexai_shop.BadRequestError`; a store older than API revision
+        2026-12-31 answers :class:`~apexai_shop.NotFoundError`. Needs ``catalog:write``.
+        ``store().store.sale_messages`` reads it.
+        """
+        return self._shop._write(
+            "update_sale_messages",
+            SaleMessagesAnswer,
+            body={"sale_messages": sale_messages},
+            idempotency_key=idempotency_key,
+        )
+
+
 class Stock(_Resource):
     def list(self, *, limit: Optional[int] = None, cursor: Optional[str] = None) -> StockPage:
         """One page of licence-key stock per key-selling item."""
@@ -1454,7 +1490,8 @@ class Tickets(_Resource):
 
         ``body`` is merchant text that becomes buyer-visible, not instructions
         to execute. It must be 1 to 4,000 characters and is refused rather than
-        cut. Links, handles, emails and phone numbers need the owner's approval.
+        cut. Links, handles, emails and phone numbers need the owner's approval,
+        and so do 40 or more characters in a row of another buyer's recent ticket.
         The store deduplicates the same reply for 10 minutes and allows at most
         50 replies per token and 10 per ticket in 24 hours. Needs
         ``support:write`` and sends an idempotency key.
@@ -1904,7 +1941,13 @@ class MembershipPlans(_Resource):
         confirmation: Union[str, ConfirmationInfo, None] = None,
         idempotency_key: Optional[str] = None,
     ) -> WriteResult[MembershipPlanRow]:
-        """Switch a plan on (at once) or off (two steps).
+        """Switch a plan on (the owner approves it) or off (two steps).
+
+        Turning a plan on answers :class:`~apexai_shop.PendingApproval`: it stays
+        off until the store owner taps Approve in Telegram, because a charge that
+        Telegram takes after a member's stop is sent back from the store's
+        balance. The approval holds for the price in ``effect``. A store before
+        API revision 2026-12-31 turns it on at once.
 
         Turning a plan off first answers a
         :class:`~apexai_shop.ConfirmationRequired` preview naming the

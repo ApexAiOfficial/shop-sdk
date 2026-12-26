@@ -1,4 +1,9 @@
-"""Print today's paid orders and the sales trend for the last 7 days.
+"""Print the total of the orders placed today, and the sales trend of the last 7 days.
+
+The first line counts the orders placed since midnight UTC that are paid, with their Stars
+(a free item a buyer claimed and an order paid outside Telegram count with 0 Stars). It
+prints totals, not the orders themselves: see orders_to_csv.py for those. The trend compares
+the last 7 days with the 7 days before and names the items that sold best.
 
 Needs a token with orders:read and reports:read.
 
@@ -26,7 +31,7 @@ def main() -> None:
 
     print(f"{store.name}: {now:%Y-%m-%d} (UTC)")
     if totals is not None:
-        print(f"  paid orders today: {totals.orders}, {totals.total_stars} Stars")
+        print(f"  orders placed today and paid: {totals.orders}, {totals.total_stars} Stars")
 
     current, previous = report.current, report.previous
     change = current.net_stars - previous.net_stars

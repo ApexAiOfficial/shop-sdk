@@ -33,10 +33,37 @@ async def delete_category(category_id: int) -> None:
     async with AsyncShop() as shop:
         preview = await shop.categories.delete(category_id)
         if isinstance(preview, AsyncConfirmationRequired):
-            print(preview.effect.summary)
-            done = await preview.confirm()
-            if isinstance(done, Completed):
-                print("deleted", done.result.category_id)
+            print(preview.effect.summary)            # show the user what will happen
+            if input("Delete? [y/N] ") == "y":
+                done = await preview.confirm()
+                if isinstance(done, Completed):
+                    print("deleted", done.result.category_id)
+
+# --- several prices in one write ----------------------------------------------
+
+from apexai_shop import Completed, ConfirmationRequired, PendingApproval, Shop
+from apexai_shop.models import RepriceChange
+
+new_prices = {42: 250, 43: 400}                      # item id: Stars
+
+with Shop() as shop:
+    changes = []
+    for item_id, stars in new_prices.items():
+        item = shop.items.get(item_id)
+        changes.append(RepriceChange(item_id=item.id, version=item.version, price_stars=stars))
+
+    answer = shop.items.reprice(changes)
+    if isinstance(answer, ConfirmationRequired):     # nothing changed yet
+        print(answer.effect.summary)                 # how many go up and how many down
+        for change in answer.effect.details["changes"]:
+            print(change["item_id"], change["before"], "->", change["after"], "Stars")
+        if input("Change these prices? [y/N] ") == "y":
+            answer = answer.confirm()
+    if isinstance(answer, PendingApproval):          # a deep cut: the owner's Approve
+        print("waiting for the owner:", answer.approval.reasons)
+    elif isinstance(answer, Completed):
+        for changed in answer.result.items:
+            print(changed.item_id, "now costs", changed.price_stars, "Stars")
 
 # --- your own key and retrying after a lost answer ---------------------------
 
@@ -165,3 +192,15 @@ with Shop() as shop:
     block = shop.customers.block(customer.tg_user_id)
     if isinstance(block, PendingApproval):           # the owner decides in Telegram
         print("not blocked yet:", block.effect.summary if block.effect else "")
+
+# --- how the owner hears of sales -----------------------------------------------
+
+from apexai_shop import Completed, PendingApproval, Shop
+
+with Shop() as shop:
+    print(shop.store().store.sale_messages)          # None on a store before revision 2026-12-31
+    changed = shop.sale_messages.update("off")
+    if isinstance(changed, PendingApproval):         # "off": the owner's Approve
+        print("waiting for the owner:", changed.approval.reasons)
+    elif isinstance(changed, Completed):             # "each", "daily", or the setting it has
+        print(changed.result.sale_messages, changed.noop)

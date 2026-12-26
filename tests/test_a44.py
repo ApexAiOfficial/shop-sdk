@@ -85,7 +85,7 @@ def test_reviews_list_sends_filters_and_types_rows():
     assert page.untrusted_fields == ["data[].title", "data[].body"]
     row = page.data[0]
     assert isinstance(row, models.ReviewRow)
-    assert (row.review_id, row.rating, row.publishable, row.published_at) == (300, 4, True, None)
+    assert (row.review_id, row.rating, row.publishable, row.counted) == (300, 4, True, True)
     assert row.submitted_at is not None and row.submitted_at.tzinfo is not None
     request = rec.requests[0]
     assert (request.method, _path(request)) == ("GET", "/reviews")

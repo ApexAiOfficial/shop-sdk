@@ -218,9 +218,3 @@ def test_the_async_set_active_names_the_async_answer():
     on = " ".join(inspect.getdoc(apexai_shop.async_client.AsyncMembershipPlans.set_active).split("Turning a plan off")[0].split())
     assert ":class:`~apexai_shop.AsyncPendingApproval`" in on and ":class:`~apexai_shop.PendingApproval`" not in on
     assert ":class:`~apexai_shop.PendingApproval`" in inspect.getdoc(apexai_shop.client.MembershipPlans.set_active)
-
-
-def test_the_version_is_0_14_0():
-    assert apexai_shop.__version__ == "0.14.0"
-    assert 'version = "0.14.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert "shop-sdk@v0.14.0" in (ROOT / "README.md").read_text(encoding="utf-8")

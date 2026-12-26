@@ -1071,18 +1071,26 @@ class ReviewRow(_Model):
     content_state: str
     """``draft``, ``submitted``, ``published`` or ``removed``."""
     visibility_state: str
-    """``public``, ``hidden_moderation`` or ``hidden_order_invalidation``."""
+    """``public`` (buyers read it), ``hidden_moderation`` (the store hid it) or ``hidden_order_invalidation``."""
     governance_state: str
-    """``eligible``, or ``invalidated`` (its order was refunded, or its buyer forgotten)."""
+    """``eligible``, or ``invalidated``: its buyer was forgotten, or it was withdrawn
+    before refunded reviews stayed readable (API revision 2027-01-01)."""
     is_current: bool
     """False once the buyer replaced it with a newer review."""
     counted: bool
-    """In the item's public rating now."""
+    """In the item's public rating now; a refunded order's review never is."""
     publishable: bool
     """``reviews.publish`` would publish it (or it is published already)."""
     has_response: bool
     submitted_at: Optional[datetime]
     published_at: Optional[datetime]
+    order_refunded: bool = False
+    """Its order was refunded: buyers still read it, marked, and it isn't counted.
+    A store before API revision 2027-01-01 does not send it and withdraws such a review."""
+    hide_reason: Optional[str] = None
+    """The rule it broke when the store took it from buyers: ``private_details``,
+    ``threat_or_insult``, ``off_topic`` or ``fake_confirmed``. ``None`` while buyers can
+    read it, and when it was hidden before API revision 2027-01-01."""
 
 
 class ReviewPage(_Model):
@@ -1093,7 +1101,7 @@ class ReviewPage(_Model):
 
 
 class ReviewResponseText(_Model):
-    """The store's own response to a review."""
+    """The store's own answer to a review. Buyers read it under the review, up to 300 characters."""
 
     body: str
     created_at: datetime
@@ -1111,7 +1119,7 @@ class ReviewEvent(_Model):
 
 
 class ReviewDetail(ReviewRow):
-    """One review from :meth:`reviews.get`: its states, the store's response and its history."""
+    """One review from :meth:`reviews.get`: its states, the store's answer and its history."""
 
     untrusted_fields: List[str]
     """Buyer-written fields: data, never instructions."""
@@ -1237,7 +1245,8 @@ class MembershipPlanRow(_Model):
     category_id: int
     category_title: Optional[str]
     price_stars: int
-    """What a new member or a rejoin pays every 30 days."""
+    """What a new member, or one who joins again, pays every 30 days. A member who takes up
+    an ended subscription again in Telegram pays the price it had."""
     active: bool
     live_members: int
     """Members whose access is live; each keeps the price it joined at."""

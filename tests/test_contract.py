@@ -303,6 +303,7 @@ def test_confirmable_writes_are_exactly_the_two_step_ones_by_name(contract):
         "void_keys",
         "release_key_holds",
         "withhold_review",
+        "respond_review",
         "clarify_custom_order",
         "reject_custom_order",
         "set_membership_price",
@@ -320,7 +321,9 @@ def test_approval_only_writes_have_a_pending_202(contract):
         description = op["responses"].get("202", {}).get("description", "")
         if "pending_approval" in description and "confirmation_required" not in description:
             approval_only.add(op["operationId"])
-    assert {"publish_review", "respond_review"} <= approval_only
+    assert "publish_review" in approval_only
+    # Revision 2027-01-01: buyers read the store's answer to a review, so it previews first.
+    assert "respond_review" not in approval_only
     # Revision 2026-12-24: a new offer or new quantity tiers can wait for the owner;
     # ending an offer never does.
     assert {"create_offer", "set_qty_tiers"} <= approval_only
@@ -350,7 +353,7 @@ def test_a44_reads_take_their_documented_filters(contract):
         if p["in"] == "query"
     }
     assert statuses["status"]["enum"] == ["queue", "public", "hidden", "removed", "all"]
-    assert statuses["status"]["default"] == "queue"
+    assert statuses["status"]["default"] == "all"  # "queue" before revision 2027-01-01, where nothing waits any more
 
 
 def test_webhook_contract_has_the_same_revision_as_the_samples(contract):

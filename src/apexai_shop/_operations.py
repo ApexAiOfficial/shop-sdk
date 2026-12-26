@@ -190,11 +190,14 @@ OPERATIONS: Dict[str, Operation] = {
     "withhold_review": Operation(
         "POST",
         "/reviews/{review_id}/withhold",
-        body=("action", "confirmation"),
+        body=("action", "reason", "answer_number", "confirmation"),
         uses_idempotency_key=True,
     ),
     "respond_review": Operation(
-        "POST", "/reviews/{review_id}/response", body=("body",), uses_idempotency_key=True
+        "POST",
+        "/reviews/{review_id}/response",
+        body=("body", "confirmation"),
+        uses_idempotency_key=True,
     ),
     "clarify_custom_order": Operation(
         "POST",

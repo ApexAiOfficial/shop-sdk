@@ -224,9 +224,10 @@ class WrongStateError(ConflictError):
 class NotPublishableError(ConflictError):
     """409 ``not_publishable``: the review was withdrawn and can never be published.
 
-    Its order was refunded or is no longer paid, or its buyer asked the store to
-    forget them. Nothing was changed; the message never names the order or the
-    buyer.
+    Its buyer asked the store to forget them, or a store before API revision
+    2027-01-01 withdrew it when its order was refunded (since then a refund only
+    marks a review). Nothing was changed; the message never names the order or
+    the buyer.
     """
 
 

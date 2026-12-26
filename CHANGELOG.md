@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
-## [0.15.0] - unreleased
+## [0.15.0] - 2026-12-26
 
 Follows the stores' new review rules (merchant API revision 2027-01-01): every review is public at once, the
 store's answer is shown to buyers, a refund marks a review and no longer removes it, and a store hides one

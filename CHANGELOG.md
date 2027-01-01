@@ -19,8 +19,9 @@ Corrections only: no call, model or field is added, removed or renamed, and the 
   one, with `WebhookVerificationError`. They raised `TypeError`, `UnicodeEncodeError` or `OverflowError`, so
   a forged request could make a handler fail instead of answering 400.
 - An error from `stock.stage` or `stock.import_keys` carries nothing else from the store's answer that could
-  repeat a licence key: of `fields` only the names of the call's own parameters stay, and `reasons`,
-  `current`, `current_status`, `preview` and the validation error behind an `invalid_response` are dropped.
+  repeat a licence key: of `fields` only the names of the call's own parameters stay, a `code` the contract
+  does not know becomes `http_<status>`, and `request_id`, `reasons`, `current`, `current_status`, `preview`
+  and the validation error behind an `invalid_response` are dropped.
 
 ### Changed
 

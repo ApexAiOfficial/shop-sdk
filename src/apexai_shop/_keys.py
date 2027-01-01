@@ -90,14 +90,27 @@ OWNER_IMPORT_MESSAGE = (
 
 #: The parameters of a staging request, as the store names them in ``fields``.
 _STAGE_FIELDS = frozenset({"body", "body.keys_text", "keys_text", "path.item_id", "item_id"})
+#: The codes the contract gives a staging refusal, and ``invalid_response``, which is this client's own.
+_STAGE_CODES = frozenset({
+    "no_keys", "too_many_keys", "nothing_to_stock", "invalid_request",
+    "unauthorized", "token_expired", "token_revoked", "token_inactive",
+    "insufficient_scope", "writes_disabled", "approval_required", "not_found",
+    "owner_import", "idempotency_in_progress", "idempotency_key_reused", "request_too_large",
+    "store_suspended", "rate_limited", "daily_cap", "busy", "telegram_unavailable",
+    "invalid_response",
+})  # fmt: skip
 
 
 def redact_stage_error(exc: ShopError) -> None:
     """Remove whatever the server sent that might echo staged key text.
 
-    Besides the message that is every detail an error class carries from the answer, and the
+    Besides the message that is every detail an error class carries from the answer, a code the
+    contract does not know (``http_<status>`` stands in for it), the request id, and the
     validation error behind an ``invalid_response``, which quotes the answer in a traceback.
     """
+    if exc.status is not None and exc.code not in _STAGE_CODES:
+        exc.code = f"http_{exc.status}"
+    exc.request_id = None
     if isinstance(exc, BadRequestError):
         exc.fields = [name for name in exc.fields if name in _STAGE_FIELDS]
     elif isinstance(exc, ApprovalRequiredError):

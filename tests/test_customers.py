@@ -110,22 +110,26 @@ def test_list_sends_the_tag_and_the_cursor(make):
 
 
 def _two_pages(request: httpx.Request) -> httpx.Response:
+    if "tag" not in request.url.params:  # as the store: required on every page
+        return httpx.Response(422, json={"error": "invalid_request", "fields": ["query.tag"]})
     second = request.url.params.get("cursor") == "next-1"
     row = {"tg_user_id": WHO + int(second), "tags": ["vip"], "blocked": second}
     return httpx.Response(200, json={"tag": "vip", "total": 2, "data": [row], "next_cursor": None if second else "next-1"})
 
 
 def test_iter_follows_the_cursor():
-    with make_shop(_two_pages)[0] as shop:
-        assert [(row.tg_user_id, row.blocked) for row in shop.customers.iter("vip")] == [(WHO, False), (WHO + 1, True)]
+    rows, rec = _run(make_shop, lambda shop: list(shop.customers.iter("vip")), _two_pages)
+    assert [(row.tg_user_id, row.blocked) for row in rows] == [(WHO, False), (WHO + 1, True)]
+    assert [query for _, _, query, _ in _sent(rec)] == [{"tag": "vip"}, {"tag": "vip", "cursor": "next-1"}]
 
 
 def test_the_async_iter_follows_the_cursor():
-    async def main():
-        async with make_async_shop(_two_pages)[0] as shop:
-            return [row.tg_user_id async for row in shop.customers.iter("vip")]
+    async def use(shop):
+        return [row.tg_user_id async for row in shop.customers.iter("vip")]
 
-    assert asyncio.run(main()) == [WHO, WHO + 1]
+    ids, rec = _run(make_async_shop, use, _two_pages)
+    assert ids == [WHO, WHO + 1]
+    assert [query for _, _, query, _ in _sent(rec)] == [{"tag": "vip"}, {"tag": "vip", "cursor": "next-1"}]
 
 
 TWO_STEP = [

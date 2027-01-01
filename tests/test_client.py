@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
+import threading
 from datetime import datetime, timedelta, timezone
+from email.utils import format_datetime
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import httpx
 import pytest
 
 import apexai_shop
 from apexai_shop import (
+    AsyncShop,
     AuthenticationError,
     BadRequestError,
     ConnectionError,
@@ -403,7 +409,29 @@ def test_429_retry_after_http_date():
     header = when.strftime("%a, %d %b %Y %H:%M:%S GMT")
     shop, _, sleeps = make_shop(_sequence(httpx.Response(429, headers={"Retry-After": header}), ok()))
     shop.store()
-    assert 0 <= sleeps[0] <= 11
+    assert 8 <= sleeps[0] <= 10
+
+
+def test_429_retry_after_http_date_in_the_past_retries_at_once():
+    headers = {"Retry-After": "Wed, 21 Oct 2015 07:28:00 GMT"}
+    shop, rec, sleeps = make_shop(_sequence(httpx.Response(429, headers=headers), ok()))
+    shop.store()
+    assert sleeps == [0.0] and len(rec.requests) == 2
+
+
+def test_a_write_waits_for_a_retry_after_date_and_gives_up_on_a_distant_one():
+    def refusal(seconds):
+        when = datetime.now(timezone.utc) + timedelta(seconds=seconds)
+        return httpx.Response(503, headers={"Retry-After": format_datetime(when, usegmt=True)}, json={"error": "busy"})
+
+    shop, _, sleeps = make_shop(_sequence(refusal(10), httpx.Response(200, json=SAMPLES["create_category"])))
+    shop.categories.create("Guides")
+    assert len(sleeps) == 1 and 8 <= sleeps[0] <= 10
+
+    shop, rec, sleeps = make_shop(_sequence(refusal(3600)))
+    with pytest.raises(ServerError):
+        shop.categories.create("Guides")
+    assert sleeps == [] and len(rec.requests) == 1
 
 
 def test_429_without_retry_after_backs_off():
@@ -472,13 +500,14 @@ def _paged_items(pages):
     return handler
 
 
-def test_iter_follows_next_cursor_and_sends_only_the_cursor():
+def test_iter_follows_next_cursor_and_repeats_only_the_page_size():
+    """The cursor holds the filters, not the page size: without ``limit`` a later page has the default one."""
     shop, rec, _ = make_shop(_paged_items([[1, 2], [3], [4, 5]]))
     ids = [item.id for item in shop.items.iter(q="guide", status="on_sale", limit=2)]
     assert ids == [1, 2, 3, 4, 5]
     assert dict(rec.requests[0].url.params) == {"q": "guide", "status": "on_sale", "limit": "2"}
-    assert dict(rec.requests[1].url.params) == {"cursor": "c1"}
-    assert dict(rec.requests[2].url.params) == {"cursor": "c2"}
+    assert dict(rec.requests[1].url.params) == {"cursor": "c1", "limit": "2"}
+    assert dict(rec.requests[2].url.params) == {"cursor": "c2", "limit": "2"}
 
 
 def test_iter_is_lazy():
@@ -543,3 +572,79 @@ def test_token_never_in_errors(handler):
         shop.store()
     for text in (str(info.value), repr(info.value), str(info.value.args)):
         assert TOKEN not in text
+
+
+def test_the_token_is_never_logged(caplog):
+    """Over a real connection, so the HTTP libraries' own debug logs are in it too."""
+    caplog.set_level(logging.DEBUG)
+    authorized = []
+
+    class Store(BaseHTTPRequestHandler):
+        def do_GET(self):
+            authorized.append(self.headers["authorization"])
+            self.send_response(401)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Store)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/api/merchant/v1/"
+
+    async def use_async():
+        async with AsyncShop(url, TOKEN) as shop:
+            with pytest.raises(AuthenticationError):
+                await shop.store()
+
+    try:
+        with Shop(url, TOKEN) as shop, pytest.raises(AuthenticationError):
+            shop.store()
+        asyncio.run(use_async())
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert authorized == [f"Bearer {TOKEN}"] * 2
+    assert "/api/merchant/v1/store" in caplog.text  # the requests were logged
+    assert TOKEN not in caplog.text
+
+
+# --- timeout -----------------------------------------------------------------
+
+
+def _recorded_timeouts(monkeypatch):
+    """The timeouts httpx's own transports are asked to keep, for the sync and the async client."""
+    seen = []
+
+    def handle(self, request):
+        seen.append(request.extensions["timeout"])
+        return route(request)
+
+    async def handle_async(self, request):
+        return handle(self, request)
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", handle_async)
+    return seen
+
+
+@pytest.mark.parametrize(("arguments", "seconds"), [({}, 30.0), ({"timeout": 4.5}, 4.5)], ids=["default", "given"])
+def test_timeout_is_the_limit_of_every_request(monkeypatch, arguments, seconds):
+    seen = _recorded_timeouts(monkeypatch)
+    with Shop(BASE_URL, TOKEN, **arguments) as shop:
+        shop.store()
+
+    async def use_async():
+        async with AsyncShop(BASE_URL, TOKEN, **arguments) as shop:
+            await shop.store()
+
+    asyncio.run(use_async())
+    assert seen == [dict.fromkeys(("connect", "read", "write", "pool"), seconds)] * 2
+
+
+@pytest.mark.parametrize("client", [Shop, AsyncShop])
+@pytest.mark.parametrize("timeout", [-1, 0, float("nan"), float("inf")])
+def test_a_timeout_no_request_can_keep_is_refused(client, timeout):
+    with pytest.raises(ValueError, match="timeout"):
+        client(BASE_URL, TOKEN, timeout=timeout)

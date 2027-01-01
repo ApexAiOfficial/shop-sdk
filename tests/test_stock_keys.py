@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 
 import httpx
 import pytest
@@ -20,7 +21,7 @@ from apexai_shop import (
     models,
 )
 from apexai_shop._keys import OWNER_IMPORT_MESSAGE
-from conftest import PREFIX, SAMPLES, answer, make_async_shop, make_shop
+from conftest import CONTRACT_PATH, PREFIX, SAMPLES, answer, make_async_shop, make_shop, preview
 
 
 SECRET = "KEY-secret-should-never-appear"
@@ -406,3 +407,55 @@ def test_async_destructive_confirmation_is_awaited(
     done = asyncio.run(scenario())
     assert calls == [{}, {"confirmation": f"conf_{operation}123"}]
     assert getattr(done.result, attribute) == expected
+
+
+@pytest.mark.parametrize(
+    ("status", "body"),
+    [
+        (422, {"error": "invalid_request", "fields": ["body.keys_text", f"body.{SECRET}"]}),
+        (403, {"error": "approval_required", "reasons": [f"Key {SECRET}"]}),
+        (409, {"error": "conflict", "current": {"key": SECRET}, "current_status": SECRET}),
+        (409, {"error": "changed", "preview": preview(summary=f"Import {SECRET}.")}),
+        (200, {"status": SECRET}),
+        (200, answer("done", result={"keys": SECRET})),
+        (422, {"error": SECRET, "fields": ["body.keys_text"]}),
+        (500, {"error": SECRET}),
+    ],
+    ids=["fields", "reasons", "current", "preview", "not-an-answer", "not-a-stage", "code", "code-500"],
+)
+@pytest.mark.parametrize("make", [make_shop, make_async_shop], ids=["sync", "async"])
+def test_a_staging_error_carries_no_key_text_in_any_detail(make, status, body):
+    headers = {"X-Request-Id": f"req-{SECRET}"}
+    shop, _, _ = make(lambda request: httpx.Response(status, json=body, headers=headers))
+
+    async def stage():
+        await shop.stock.stage(10, SECRET)
+
+    with pytest.raises(ShopError) as info:
+        if make is make_shop:
+            shop.stock.stage(10, SECRET)
+        else:
+            asyncio.run(stage())
+    error = info.value
+    preview_answer = getattr(getattr(error, "preview", None), "answer", None)
+    shown = [str(error), repr(error), repr(vars(error)), repr(preview_answer)]
+    shown += [repr(error.__cause__), repr(error.__context__)]
+    assert not [text for text in shown if SECRET in text]
+    if status == 422:
+        assert error.fields == ["body.keys_text"]  # the parameter's name still helps
+    if body.get("error") == SECRET:
+        assert error.code == f"http_{status}"
+
+
+def test_a_staging_error_keeps_the_codes_of_the_contract():
+    """Every code the contract names for the call, so an unknown one is never a known one renamed."""
+    paths = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))["paths"]
+    responses = paths["/items/{item_id}/keys/stage"]["post"]["responses"]
+    named = {code for answer in responses.values() for code in re.findall(r"[a-z]+(?:_[a-z]+)+", answer["description"])}
+    named -= {"get_approval"}
+    assert {"no_keys", "owner_import", "daily_cap", "token_revoked"} <= named
+    for code in named | {"unauthorized", "busy"}:
+        shop, _, _ = make_shop(lambda request: httpx.Response(400, json={"error": code}))
+        with pytest.raises(ShopError) as info:
+            shop.stock.stage(10, SECRET)
+        assert info.value.code == code

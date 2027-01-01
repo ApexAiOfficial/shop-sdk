@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 import time
 from datetime import datetime
 from typing import Any, Dict, Mapping, Optional, Union
@@ -44,6 +45,8 @@ TIMESTAMP_HEADER = "Shop-Webhook-Timestamp"
 SIGNATURE_HEADER = "Shop-Webhook-Signature"
 DEFAULT_TOLERANCE_SECONDS = 300
 _SCHEME = "v1"
+#: Unix seconds: ASCII digits, and few enough to compare with a clock.
+_TIMESTAMP = re.compile(r"[0-9]{1,15}")
 
 
 class WebhookVerificationError(Exception):
@@ -92,7 +95,7 @@ def verify_webhook(
 ) -> WebhookEvent:
     """Check the signature and the timestamp, then return the event.
 
-    Raises :class:`WebhookVerificationError` when a header is missing, the timestamp is more
+    Raises :class:`WebhookVerificationError` when a header is missing or malformed, the timestamp is more
     than ``tolerance`` seconds away from ``now`` (a replay or a skewed clock), no ``v1``
     signature matches (compared in constant time), or the body is not an event.
     """
@@ -102,14 +105,16 @@ def verify_webhook(
     signature = _header(headers, SIGNATURE_HEADER)
     if not timestamp or not signature:
         raise WebhookVerificationError("The webhook headers are missing.")
-    try:
-        sent_at = int(timestamp.strip())
-    except ValueError:
-        raise WebhookVerificationError("The webhook timestamp is not a number.") from None
+    if not signature.isascii():  # compare_digest takes no other text
+        raise WebhookVerificationError("The webhook signature does not match.")
+    timestamp = timestamp.strip(" \t")
+    if not _TIMESTAMP.fullmatch(timestamp):
+        raise WebhookVerificationError("The webhook timestamp is not a number.")
+    sent_at = int(timestamp)
     current = time.time() if now is None else now
     if abs(current - sent_at) > tolerance:
         raise WebhookVerificationError("The webhook timestamp is outside the tolerance.")
-    expected = compute_signature(secret, timestamp.strip(), body)
+    expected = compute_signature(secret, timestamp, body)
     # Several values may be sent one day (for example during a secret rotation): any match passes.
     candidates = [part.strip() for part in signature.replace(" ", ",").split(",") if part.strip()]
     if not any(hmac.compare_digest(expected, candidate) for candidate in candidates if candidate.startswith(_SCHEME + "=")):

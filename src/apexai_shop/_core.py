@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import secrets
@@ -95,6 +96,12 @@ def resolve_config(base_url: Optional[str], token: Optional[str]) -> Tuple[str, 
     return base_url.rstrip("/"), token.strip()
 
 
+def check_timeout(timeout: Any) -> None:
+    """Refuse a number of seconds no request can wait: 0, a negative one, infinity or NaN."""
+    if isinstance(timeout, (int, float)) and not (math.isfinite(timeout) and timeout > 0):
+        raise ValueError("timeout must be a finite number of seconds greater than 0.")
+
+
 _LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
@@ -164,6 +171,17 @@ def build_request(
     elif body:
         raise TypeError(f"{operation_id} takes no body")
     return operation.method, base_url + path, params, json_body
+
+
+#: What a later page's request repeats beside the cursor. The cursor holds the filters, but not the
+#: page size, and the API requires ``tag`` on every page of ``list_customers``.
+NEXT_PAGE_QUERY = ("limit", "tag")
+
+
+def next_page_query(query: Mapping[str, Any], cursor: str) -> Dict[str, Any]:
+    """The query for the page after ``cursor`` in a list that started with ``query``."""
+    kept = {name: query[name] for name in NEXT_PAGE_QUERY if name in query}
+    return {**kept, "cursor": cursor}
 
 
 def confirmable(operation_id: str) -> bool:

@@ -160,7 +160,7 @@ def test_offers_list_sends_no_filter_by_default_and_iter_follows_the_cursor():
     with shop:
         rows = list(shop.offers.iter(status="current", limit=1))
     assert [row.id for row in rows] == [7, 8] and rows[1].status == "upcoming"
-    assert [dict(request.url.params) for request in rec.requests] == [{"status": "current", "limit": "1"}, {"cursor": "c2"}]
+    assert [dict(request.url.params) for request in rec.requests] == [{"status": "current", "limit": "1"}, {"cursor": "c2", "limit": "1"}]
     shop, rec, _ = make_shop()
     with shop:
         shop.offers.list()

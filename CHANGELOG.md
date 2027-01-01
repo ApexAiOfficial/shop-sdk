@@ -5,6 +5,38 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.15.1] - 2027-01-01
+
+Corrections only: no call, model or field is added, removed or renamed, and the contract copies are unchanged.
+
+### Fixed
+
+- `customers.iter(tag)` failed after the first 20 customers: the next page was asked for without the `tag`
+  the API requires (422, `BadRequestError`).
+- Every `iter(limit=)` keeps its page size. Only the first page had it; later ones came in the store's
+  default size. No record was missed or repeated.
+- `PendingApproval.wait()` reads the approval once more when its time is up, so a decision made during the
+  last wait is returned instead of raising `ApprovalTimeoutError`.
+- `verify_webhook` refuses a signature or timestamp header that is not ASCII, and a timestamp too long to be
+  one, with `WebhookVerificationError`. They raised `TypeError`, `UnicodeEncodeError` or `OverflowError`, so
+  a forged request could make a handler fail instead of answering 400.
+- An error from `stock.stage` or `stock.import_keys` carries nothing else from the store's answer that could
+  repeat a licence key: of `fields` only the names of the call's own parameters stay, a `code` the contract
+  does not know becomes `http_<status>`, and `request_id`, `reasons`, `current`, `current_status`, `preview`
+  and the validation error behind an `invalid_response` are dropped.
+
+### Changed
+
+- `tickets.iter()` asks the store when you take the first ticket, as every other `iter()` does, no longer
+  when you call it. An error, such as a missing scope, is raised there too.
+- `Shop` and `AsyncShop` refuse a `timeout` of 0, a negative one, infinity and NaN with `ValueError`.
+
+### Documentation
+
+- README: how to get a store in the website's current words, the page size and the `tag` when you page by
+  hand, and the arguments `limit` of `categories.iter` and `stock.iter` and `active` of `categories.create`.
+- Tests for `timeout=`, for a `Retry-After` given as a date, and that no log has the token.
+
 ## [0.15.0] - 2026-12-26
 
 Follows the stores' new review rules (merchant API revision 2027-01-01): every review is public at once, the
@@ -80,7 +112,7 @@ can answer `PendingApproval`.
 ## [0.13.1] - 2026-12-26
 
 Follows the stores' new check on ticket replies (merchant API revision 2026-12-30). No call, model
-or field changes.
+or field changes. It was not released on its own: 0.14.0 is the first release that has it.
 
 ### Changed
 

@@ -203,10 +203,11 @@ class PendingApproval(WriteResult[R]):
     def wait(self, timeout: float = 900.0, poll: float = 2.0) -> Approval:
         """Poll until the owner decides, or raise :class:`ApprovalTimeoutError`.
 
-        The first read is immediate. Later reads are at least ``poll`` seconds
-        apart and use the originating client's sleep and retry hooks. Rejected,
-        expired, changed and failed approvals are returned for the caller to
-        handle; only an approval that remains pending until ``timeout`` raises.
+        The first read is immediate, later ones come ``poll`` seconds apart and
+        the last one once ``timeout`` has passed, so a decision made during the
+        last wait is returned. Reads use the originating client's sleep and
+        retry hooks. Rejected, expired, changed and failed approvals are returned
+        for the caller to handle; only one still pending at the last read raises.
         """
         _wait_args(timeout, poll)
         getter = cast(Optional[GetApproval], self._approval_get)
@@ -216,21 +217,18 @@ class PendingApproval(WriteResult[R]):
 
         started = time.monotonic()
         slept = 0.0
+        last_read = False
         while True:
             approval = getter(self.approval.id)
             if approval.status != "pending":
                 return approval
-            elapsed = max(time.monotonic() - started, slept)
-            remaining = timeout - elapsed
-            if remaining <= 0:
+            remaining = timeout - max(time.monotonic() - started, slept)
+            if last_read or remaining <= 0:
                 raise ApprovalTimeoutError(self.approval.id, timeout)
-            if remaining < poll:
-                sleep(remaining)
-                raise ApprovalTimeoutError(self.approval.id, timeout)
-            sleep(poll)
-            slept += poll
-            if max(time.monotonic() - started, slept) >= timeout:
-                raise ApprovalTimeoutError(self.approval.id, timeout)
+            last_read = remaining <= poll
+            pause = min(poll, remaining)
+            sleep(pause)
+            slept += pause
 
 
 class AsyncPendingApproval(PendingApproval[R]):
@@ -248,18 +246,15 @@ class AsyncPendingApproval(PendingApproval[R]):
 
         started = time.monotonic()
         slept = 0.0
+        last_read = False
         while True:
             approval = await getter(self.approval.id)
             if approval.status != "pending":
                 return approval
-            elapsed = max(time.monotonic() - started, slept)
-            remaining = timeout - elapsed
-            if remaining <= 0:
+            remaining = timeout - max(time.monotonic() - started, slept)
+            if last_read or remaining <= 0:
                 raise ApprovalTimeoutError(self.approval.id, timeout)
-            if remaining < poll:
-                await sleep(remaining)
-                raise ApprovalTimeoutError(self.approval.id, timeout)
-            await sleep(poll)
-            slept += poll
-            if max(time.monotonic() - started, slept) >= timeout:
-                raise ApprovalTimeoutError(self.approval.id, timeout)
+            last_read = remaining <= poll
+            pause = min(poll, remaining)
+            await sleep(pause)
+            slept += pause

@@ -105,7 +105,28 @@ def test_pending_wait_times_out_without_real_sleep() -> None:
     assert info.value.approval_id == 12
     assert info.value.timeout == 5
     assert sleeps == [2, 2, 1]
-    assert len(rec.requests) == 4  # one write and three approval reads
+    assert len(rec.requests) == 5  # one write and four approval reads, the last once the time is up
+
+
+@pytest.mark.parametrize(("timeout", "sleeps"), [(5, [2, 2, 1]), (4, [2, 2])], ids=["short-last-wait", "whole-last-wait"])
+@pytest.mark.parametrize("make", [make_shop, make_async_shop], ids=["sync", "async"])
+def test_a_decision_made_during_the_last_wait_is_returned(make, timeout, sleeps) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "PATCH":
+            return httpx.Response(202, json=_pending_write())
+        return httpx.Response(200, json=_approval("done" if slept == sleeps else "pending"))
+
+    shop, _, slept = make(handler)
+
+    async def main() -> models.Approval:
+        pending = await shop.items.update(10, version="v1", price_stars=100)
+        return await pending.wait(timeout=timeout, poll=2)
+
+    if make is make_shop:
+        final = shop.items.update(10, version="v1", price_stars=100).wait(timeout=timeout, poll=2)
+    else:
+        final = asyncio.run(main())
+    assert final.status == "done" and slept == sleeps
 
 
 def test_pending_wait_uses_read_retry_after_before_polling_again() -> None:

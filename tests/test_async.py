@@ -106,7 +106,7 @@ def test_pagination():
     ids, rec = asyncio.run(main())
     assert ids == [1, 2]
     assert dict(rec.requests[0].url.params) == {"limit": "1"}
-    assert dict(rec.requests[1].url.params) == {"cursor": "c1"}
+    assert dict(rec.requests[1].url.params) == {"cursor": "c1", "limit": "1"}
 
 
 def test_retries_and_rate_limit():

@@ -14,14 +14,12 @@ accounting exports, catalog tools or an AI agent that helps run the shop.
 - Safe writes: an idempotency key per change, previews you confirm, typed results.
 - Only two dependencies: `httpx` and `pydantic`. Python 3.10+.
 
-The merchant API is part of every **public beta** store and of the **Business plan**. Reading needs a token with
-read scopes; changing the store needs a write scope such as `catalog:write`
-(see [Changing the store](#changing-the-store)).
+Connections to your own software are part of the Shop Bot plan: your store serves the merchant API at its own
+address (`https://<store id>.apexaistores.app/api/merchant/v1/`). Reading needs a token with read scopes;
+changing the store needs a write scope such as `catalog:write` (see [Changing the store](#changing-the-store)).
 
-**Availability (2026-11-13):** ApexAi-operated stores serve the merchant API now, each at its own address
-(`https://<store id>.apexaistores.app/api/merchant/v1/`). The public beta is open: create a store in
-[@ApexAiStores_bot](https://t.me/ApexAiStores_bot), and see [apexaiofficial.com/shop](https://apexaiofficial.com/shop)
-for the current price and places.
+To open a store, start [@ApexAiStores_bot](https://t.me/ApexAiStores_bot) on Telegram. The current offer and
+price are on [apexaiofficial.com/shop](https://apexaiofficial.com/shop).
 
 ## Get a token
 
@@ -41,7 +39,7 @@ export SHOP_API_TOKEN="<the token the bot showed you>"
 ## Install
 
 ```sh
-pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.15.0"
+pip install "git+https://github.com/ApexAiOfficial/shop-sdk@v0.15.1"
 ```
 
 ## Quickstart
@@ -103,10 +101,10 @@ asyncio.run(main())
 | `store()` | `GET /store` | `StoreResponse`: the store and this token (name, scopes, expiry); `store.features` says what the store does for its buyers: protected files, referral rewards at checkout, the cart reminder delay (`None` on a store before revision 2026-12-22); `store.loyalty` holds the loyalty-points terms (`None` before revision 2026-12-26); `store.sale_messages` says how the owner and admins hear of sales (`None` before revision 2026-12-31) |
 | `attention()` | `GET /attention` | `Attention`: payments for an operator, low stock, open tickets |
 | `approvals.get(approval_id)` | `GET /approvals/{approval_id}` | `Approval`: the final or pending outcome of a queued owner approval |
-| `categories.list(limit=, cursor=)` / `categories.iter()` | `GET /categories` | `CategoryPage` / `Category` |
+| `categories.list(limit=, cursor=)` / `categories.iter(limit=)` | `GET /categories` | `CategoryPage` / `Category` |
 | `items.list(q=, category=, status=, limit=, cursor=)` / `items.iter(...)` | `GET /items` | `ItemPage` / `ItemSummary` |
 | `items.get(item_id)` | `GET /items/{item_id}` | `ItemDetail`, with its texts in the store's other languages in `translations` |
-| `stock.list(limit=, cursor=)` / `stock.iter()` | `GET /stock` | `StockPage` / `StockLevel` |
+| `stock.list(limit=, cursor=)` / `stock.iter(limit=)` | `GET /stock` | `StockPage` / `StockLevel` |
 | `stock.item(item_id)` | `GET /items/{item_id}/stock` | `StockDetail`: counts, holds and voidable stock, never key text |
 | `stock.alerts(item_id)` | `GET /items/{item_id}/stock-alerts` | `StockAlertCount`: how many buyers wait for a back-in-stock notice (`waiting`) and whether the item is out of stock now: a count, never who |
 | `stock.stage(item_id, keys_text)` | `POST /items/{item_id}/keys/stage` | `Completed` with `KeyStage` counts and a staged-import id |
@@ -123,7 +121,7 @@ asyncio.run(main())
 | `tickets.close(ticket_id)` | `POST /tickets/{ticket_id}/close` | `Completed` with `TicketClosed` |
 | `payments.list(cursor=)` / `payments.iter()` | `GET /payments` | `PaymentPage` / `OpenReceipt` |
 | `reports.summary(days=30)` | `GET /reports/summary` | `SalesSummary` (7, 30 or 90 days) |
-| `categories.create(title)` | `POST /categories` | `Completed` with the new `Category`, or `PendingApproval` when the text it sets holds contact details |
+| `categories.create(title, active=)` | `POST /categories` | `Completed` with the new `Category`, or `PendingApproval` when the text it sets holds contact details |
 | `categories.update(category_id, title=, active=)` | `PATCH /categories/{category_id}` | `Completed` with the `Category`, or `PendingApproval` when the text it sets holds contact details |
 | `categories.move(category_id, to_index)` | `POST /categories/{category_id}/move` | `Completed` with `CategoryMoved` |
 | `categories.delete(category_id, confirmation=)` | `POST /categories/{category_id}/delete` | `ConfirmationRequired`, then `Completed` with `CategoryDeleted` |
@@ -257,13 +255,13 @@ The bot offers four presets when a token is created, plus a custom set of scopes
   `customers:read`, coupon, catalog, review or custom-order writes, so a ticket's text cannot steer
   it into granting a discount or messaging other buyers.
 - **Catalog and stock:** Read-only plus the catalog, price and stock write scopes.
-- **Full:** every scope, including `customers:read`, coupon writes, broadcasts, review moderation,
-  custom-order replies and `staff:read` (the staff list).
+- **Full:** every scope, including `customers:read`, coupon writes, broadcasts, hiding and
+  answering reviews, custom-order replies and `staff:read` (the staff list).
 
 A token minted before the store took changes through the API has no write scope: mint a new one for a
 job that changes the store. A token is never widened after it is minted, so one made before the review
-and custom-order scopes existed lacks them: mint a new one for a job that reads or moderates reviews or
-answers custom orders. Membership plans and version labels need only catalog scopes, so older tokens
+and custom-order scopes existed lacks them: mint a new one for a job that reads, hides or answers
+reviews, or answers custom orders. Membership plans and version labels need only catalog scopes, so older tokens
 with those scopes can use them. Refunds are never available through the API, whatever the token; they
 stay in the store's chat and admin app.
 
@@ -851,7 +849,9 @@ while page.next_cursor:
 ```
 
 A cursor continues the list it came from: with a cursor the server reuses
-the first page's filters and ignores the others, so send only the cursor.
+the first page's filters and ignores the others. It does not hold the page
+size: pass `limit=` again if you set one (`iter()` does), and
+`customers.list()` needs its `tag` on every page.
 The ticket list is deliberately bounded by `limit` (at most 100) and has no
 cursor; `tickets.iter()` yields that one bounded result.
 
@@ -910,13 +910,14 @@ retries automatically (`max_retries=2` by default):
 
 Writes follow the rules in [Changing the store](#changing-the-store). Other
 errors are raised immediately. Use `Shop(max_retries=0)` to disable
-retries, and `timeout=` (seconds, default 30) to change the request timeout.
+retries, and `timeout=` (seconds, more than 0, default 30) to change the
+request timeout.
 To reuse your own connection pool, proxies or transport, pass
 `http_client=httpx.Client(...)` (or `httpx.AsyncClient` for `AsyncShop`).
 
 ## Webhooks
 
-A Business store can also call your server when something happens: `order.paid`,
+Your store can also call your server when something happens: `order.paid`,
 `order.refunded`, `ticket.created`, `stock.low`, `access.granted`, `access.removed`,
 `access.rights_lost`, `access.rights_restored`, `outside_order.paid`, `outside_order.claimed`,
 `outside_order.refunded`, `customer.blocked`, `customer.unblocked` (and `webhook.test`). The

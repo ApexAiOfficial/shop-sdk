@@ -73,6 +73,29 @@ def test_anything_not_genuine_is_refused(mutate):
         verify_webhook(body, headers, SECRET, now=NOW)
 
 
+@pytest.mark.parametrize("header", ["Shop-Webhook-Signature", "Shop-Webhook-Timestamp"])
+@pytest.mark.parametrize("text", ["\u00e9", "\uff11"], ids=["letter", "fullwidth-digit"])
+@pytest.mark.parametrize("before", [True, False], ids=["before", "after"])
+def test_a_header_that_is_not_ascii_is_refused_like_any_other_forgery(header, text, before):
+    headers = _headers()
+    headers[header] = text + headers[header] if before else headers[header] + text
+    with pytest.raises(WebhookVerificationError):
+        verify_webhook(BODY, headers, SECRET, now=NOW)
+
+
+def test_a_fullwidth_timestamp_is_not_a_number():
+    headers = _headers()
+    headers["Shop-Webhook-Timestamp"] = "".join(chr(ord(digit) + 0xFEE0) for digit in str(NOW))
+    with pytest.raises(WebhookVerificationError, match="not a number"):
+        verify_webhook(BODY, headers, SECRET, now=NOW)
+
+
+def test_a_timestamp_too_long_for_a_clock_is_refused():
+    headers = {**_headers(), "Shop-Webhook-Timestamp": "9" * 400}
+    with pytest.raises(WebhookVerificationError, match="not a number"):
+        verify_webhook(BODY, headers, SECRET, now=float(NOW))
+
+
 @pytest.mark.parametrize("skew", [-301, 301])
 def test_a_stale_or_future_timestamp_is_refused(skew):
     with pytest.raises(WebhookVerificationError, match="tolerance"):

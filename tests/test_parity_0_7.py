@@ -118,7 +118,7 @@ def test_outside_orders_iter_follows_the_cursor_with_the_first_pages_filters(mak
     # A server that repeats a cursor ends the walk instead of looping for ever.
     assert ids == ["oo_aaaaaaaaaaaaaaaaaaaa", "oo_bbbbbbbbbbbbbbbbbbbb"]
     assert dict(rec.requests[0].url.params) == {"status": "refunded", "limit": "1"}
-    assert dict(rec.requests[1].url.params) == {"cursor": "c1"} and len(rec.requests) == 2
+    assert dict(rec.requests[1].url.params) == {"cursor": "c1", "limit": "1"} and len(rec.requests) == 2
 
 
 # --- the new fields on existing answers ---------------------------------------------

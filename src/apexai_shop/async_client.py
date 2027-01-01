@@ -172,6 +172,7 @@ class AsyncShop:
         self._headers = _core.default_headers(token)
         if max_retries < 0:
             raise ValueError("max_retries must be 0 or more.")
+        _core.check_timeout(timeout)
         self._max_retries = max_retries
         if http_client is not None and not isinstance(http_client, httpx.AsyncClient):
             raise TypeError("http_client must be an httpx.AsyncClient (use Shop for httpx.Client).")
@@ -367,8 +368,9 @@ class AsyncShop:
             if not cursor or cursor in seen:
                 return
             seen.add(cursor)
-            # With a cursor the server reuses the first page's filters.
-            page = await self._call(operation_id, page_model, query={"cursor": cursor})
+            page = await self._call(
+                operation_id, page_model, query=_core.next_page_query(query, cursor)
+            )
 
 
 class _AsyncResource:

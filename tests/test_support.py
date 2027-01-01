@@ -223,3 +223,10 @@ def test_async_refusals_are_typed_and_daily_cap_is_not_retried():
     rec, sleeps = asyncio.run(scenario())
     assert len(rec.requests) == 3
     assert sleeps == []
+
+
+def test_the_ticket_iterator_is_lazy_like_every_other_one():
+    shop, rec, _ = make_shop()
+    tickets = shop.tickets.iter(limit=5)
+    assert rec.requests == []
+    assert next(tickets).id == shop.tickets.list().data[0].id

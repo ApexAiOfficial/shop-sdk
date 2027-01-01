@@ -7,7 +7,13 @@ import os
 from pathlib import Path
 from typing import List, Optional, Tuple, Union
 
-from .errors import ShopError
+from .errors import (
+    ApprovalRequiredError,
+    BadRequestError,
+    ChangedError,
+    ConflictError,
+    ShopError,
+)
 
 MAX_KEYS_PER_BATCH = 1_000
 MAX_KEYS_TEXT_CHARS = 60_000
@@ -82,8 +88,26 @@ OWNER_IMPORT_MESSAGE = (
 )
 
 
+#: The parameters of a staging request, as the store names them in ``fields``.
+_STAGE_FIELDS = frozenset({"body", "body.keys_text", "keys_text", "path.item_id", "item_id"})
+
+
 def redact_stage_error(exc: ShopError) -> None:
-    """Remove an untrusted server message that might echo staged key text."""
+    """Remove whatever the server sent that might echo staged key text.
+
+    Besides the message that is every detail an error class carries from the answer, and the
+    validation error behind an ``invalid_response``, which quotes the answer in a traceback.
+    """
+    if isinstance(exc, BadRequestError):
+        exc.fields = [name for name in exc.fields if name in _STAGE_FIELDS]
+    elif isinstance(exc, ApprovalRequiredError):
+        exc.reasons = []
+    elif isinstance(exc, ConflictError):
+        exc.current = exc.current_status = None
+        if isinstance(exc, ChangedError):
+            exc.preview = None
+    if exc.code == "invalid_response":
+        exc.__cause__ = exc.__context__ = None
     if exc.code == "owner_import":
         exc.message = OWNER_IMPORT_MESSAGE
     else:

@@ -121,7 +121,7 @@ def test_reviews_queue_and_iter_follow_cursors_with_the_first_page_filters():
     ids = [row.review_id for row in shop.reviews.queue(item_id=10, limit=1)]
     assert ids == [300, 301]
     assert dict(rec.requests[0].url.params) == {"status": "queue", "item_id": "10", "limit": "1"}
-    assert dict(rec.requests[1].url.params) == {"cursor": "n2"}
+    assert dict(rec.requests[1].url.params) == {"cursor": "n2", "limit": "1"}
 
     shop, rec, _ = make_shop(handler)
     assert [row.review_id for row in shop.reviews.iter(status="all", rating=5)] == [300, 301]

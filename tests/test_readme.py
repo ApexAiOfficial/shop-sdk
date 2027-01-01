@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import inspect
 import re
 from pathlib import Path
+
+from apexai_shop import Shop
 
 ROOT = Path(__file__).resolve().parent.parent
 TYPECHECKED = Path(__file__).resolve().parent / "typecheck" / "readme_writes.py"
@@ -102,3 +105,28 @@ def test_the_changelog_dates_are_the_release_dates():
     assert {dates[f"0.{minor}.0"] for minor in (7, 8, 9, 10, 11)} == {"2026-12-21"}
     assert dates["0.12.0"] == "2026-12-22"
     assert "2026-12-20" not in dates.values()
+
+
+def test_the_methods_table_names_every_argument():
+    """Each call of the table that lists its arguments lists them all (``idempotency_key`` is told apart)."""
+    shop, checked = Shop("https://your-store.example/api/merchant/v1/", "token"), 0
+    for line in _section(_readme(), "Quickstart").splitlines():
+        if not re.match(r"\| `.*` \| `(GET|POST|PATCH) ", line) and not line.startswith("| `stock.import_keys("):
+            continue
+        for name, arguments in re.findall(r"`([a-z_.]+)\((.*?)\)`", line.split(" | ")[0]):
+            if arguments == "...":  # those of the call beside it
+                continue
+            method = shop
+            for part in name.split("."):
+                method = getattr(method, part)
+            expected = set(inspect.signature(method).parameters) - {"idempotency_key"}
+            assert set(re.findall(r"[a-z_]+", arguments)) - {"or"} == expected, name
+            checked += 1
+    assert checked > 50
+
+
+def test_no_plan_or_offer_is_named_that_the_website_no_longer_has():
+    """Prices and offers live on the website; a plan's name or a dated availability note goes stale here."""
+    text = _readme().lower()
+    for stale in ("public beta", "business plan", "business store", "availability (", "review moderation"):
+        assert stale not in text, stale

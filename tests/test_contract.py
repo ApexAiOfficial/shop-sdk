@@ -9,7 +9,7 @@ import pytest
 from pydantic import BaseModel
 
 from apexai_shop import models
-from apexai_shop._core import IDEMPOTENCY_HEADER, IDEMPOTENCY_KEY_PATTERN, confirmable
+from apexai_shop._core import IDEMPOTENCY_HEADER, IDEMPOTENCY_KEY_PATTERN, confirmable, next_page_query
 from apexai_shop._operations import OPERATIONS
 from conftest import API_REVISION, SAMPLES
 
@@ -692,3 +692,18 @@ def test_the_translation_operation_takes_its_documented_arguments(contract):
     assert _ref_name(write["responses"]["200"]["content"]["application/json"]["schema"]) == "ItemAnswer"
     assert "with current" in write["responses"]["409"]["description"]
     assert "A text with a link or contact details waits for the owner's approval" in write["description"]
+
+
+def test_a_later_page_repeats_every_parameter_its_list_requires(contract):
+    """The cursor holds the filters, but a required parameter must still be sent, and so must the page size."""
+    paged = 0
+    for methods in contract["paths"].values():
+        for operation in methods.values():
+            parameters = {p["name"]: p for p in operation.get("parameters", []) if p["in"] == "query"}
+            if "cursor" not in parameters:
+                continue
+            paged += 1
+            needed = {name for name, p in parameters.items() if p.get("required") or name == "limit"}
+            sent = next_page_query(dict.fromkeys(parameters, "x"), "c1")
+            assert sent == {**dict.fromkeys(needed, "x"), "cursor": "c1"}, operation["operationId"]
+    assert paged >= 10

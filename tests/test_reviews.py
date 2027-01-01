@@ -216,7 +216,8 @@ def test_the_changelog_names_what_the_stores_change():
         assert needle in entry, needle
 
 
-def test_the_version_is_0_15_0():
-    assert apexai_shop.__version__ == "0.15.0"
-    assert 'version = "0.15.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert "shop-sdk@v0.15.0" in (ROOT / "README.md").read_text(encoding="utf-8")
+def test_every_place_names_the_newest_release():
+    version = re.findall(r"^## \[(\d[^\]]*)\]", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)[0]
+    assert apexai_shop.__version__ == version
+    assert f'version = "{version}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert f"shop-sdk@v{version}" in (ROOT / "README.md").read_text(encoding="utf-8")

@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.15.1] - 2027-01-01
+
 Corrections only: no call, model or field is added, removed or renamed, and the contract copies are unchanged.
 
 ### Fixed

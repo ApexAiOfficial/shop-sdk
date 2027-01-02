@@ -105,6 +105,8 @@ from .models import (
     QtyTierIn,
     QtyTiers,
     QtyTiersAnswer,
+    ReferralProgram,
+    ReferralProgramAnswer,
     RepriceAnswer,
     RepriceChange,
     RepriceResult,
@@ -199,6 +201,7 @@ class Shop:
         self.coupons = Coupons(self)
         self.offers = Offers(self)
         self.loyalty = Loyalty(self)
+        self.referral_program = ReferralProgramSetting(self)
         self.sale_messages = SaleMessagesSetting(self)
         self.stock = Stock(self)
         self.orders = Orders(self)
@@ -726,9 +729,11 @@ class Items(_Resource):
     ) -> WriteResult[FileRequested]:
         """Ask the owner in Telegram for an item's or variant's product file.
 
-        Every call sends a new prompt. This operation is never retried
-        automatically after a transport error; a later call uses a new key by
-        default. Needs ``catalog:write``.
+        Every request that reaches Telegram sends the owner a new prompt, so it
+        is never sent again on its own, whatever the error. When no answer came,
+        or ``telegram_unavailable``, the prompt may have arrived all the same:
+        look in the owner's chat with the store bot first, and ask again only on
+        purpose. That holds for the old key or a new one. Needs ``catalog:write``.
         """
         return self._shop._write(
             "request_product_file",
@@ -1197,6 +1202,61 @@ class SaleMessagesSetting(_Resource):
         )
 
 
+class ReferralProgramSetting(_Resource):
+    def update(
+        self,
+        *,
+        enabled: Optional[bool] = None,
+        discount_pct: Optional[int] = None,
+        reward_pct: Optional[int] = None,
+        min_order_stars: Optional[int] = None,
+        rewards_at_checkout: Optional[bool] = None,
+        idempotency_key: Optional[str] = None,
+    ) -> WriteResult[ReferralProgram]:
+        """Change the store's referral program (API revision 2027-01-05): a buyer shares a
+        link, a new buyer who comes through it gets a discount on the first order, and the
+        buyer who shared can earn a reward. ``None`` leaves a value as it is; set at least
+        one, or the store answers 400 ``nothing_to_change``
+        (:class:`~apexai_shop.BadRequestError`).
+
+        - ``enabled``: on or off. Off, no share carries a code and no link brings a new
+          buyer in.
+        - ``discount_pct``: off a new buyer's first order, 1 to 50 percent.
+        - ``reward_pct``: of what that buyer paid, for the buyer who shared, 0 to 50 percent;
+          0 is no reward.
+        - ``min_order_stars``: the smallest first order, before discounts, that gets the
+          discount and earns the reward, 1 to 10,000.
+        - ``rewards_at_checkout``: whether buyers can use rewards in the cart, those they hold
+          already too. A reward that the store gave out itself stays on the buyer's balance
+          until the owner takes it off in the store bot's chat (``/referralgrant``).
+
+        The store checks the ranges. A change that gives more away (switching on; while on, a
+        larger discount, a larger reward or a smaller smallest order; rewards at checkout on)
+        changes nothing yet and answers :class:`~apexai_shop.PendingApproval`: the store
+        owner taps Approve in Telegram. Every other change is direct:
+        :class:`~apexai_shop.Completed` with the program. Buyers who already came through a
+        link keep the numbers they came with, and rewards already earned stay.
+        ``reward_cap_stars`` and ``paused`` are the operator's: no call changes them.
+
+        A suspended store refuses the changes that give more away with
+        :class:`~apexai_shop.StoreSuspendedError` (423 ``store_suspended``); a store older
+        than API revision 2027-01-05 answers :class:`~apexai_shop.NotFoundError`. Needs
+        ``catalog:write`` and ``pricing:write``. ``store().store.referral_program`` reads it.
+        """
+        return self._shop._write(
+            "update_referral_program",
+            ReferralProgramAnswer,
+            body={
+                "enabled": enabled,
+                "discount_pct": discount_pct,
+                "reward_pct": reward_pct,
+                "min_order_stars": min_order_stars,
+                "rewards_at_checkout": rewards_at_checkout,
+            },
+            idempotency_key=idempotency_key,
+        )
+
+
 class Stock(_Resource):
     def list(self, *, limit: Optional[int] = None, cursor: Optional[str] = None) -> StockPage:
         """One page of licence-key stock per key-selling item."""
@@ -1494,7 +1554,7 @@ class Tickets(_Resource):
         ``body`` is merchant text that becomes buyer-visible, not instructions
         to execute. It must be 1 to 4,000 characters and is refused rather than
         cut. Links, handles, emails and phone numbers need the owner's approval,
-        and so do 40 or more characters in a row of another buyer's recent ticket.
+        and so do 40 or more characters in a row of what another buyer wrote lately.
         The store deduplicates the same reply for 10 minutes and allows at most
         50 replies per token and 10 per ticket in 24 hours. Needs
         ``support:write`` and sends an idempotency key.
@@ -1676,8 +1736,9 @@ class Reviews(_Resource):
         store sets it at once. ``body`` is 1 to 1,000 characters, refused rather
         than cut; the same text answers ``noop``. The result holds the answer's
         length, never its text. A link or contact details answers
-        :class:`~apexai_shop.PendingApproval` for the owner instead. Needs
-        ``reviews:write``.
+        :class:`~apexai_shop.PendingApproval` for the owner instead, and so do
+        40 or more characters in a row of what a customer wrote to the store in
+        private lately (since API revision 2027-01-04). Needs ``reviews:write``.
         """
         return self._shop._write(
             "respond_review",
@@ -1746,8 +1807,9 @@ class CustomOrders(_Resource):
         messaged at once; ``result.notified`` says whether Telegram took it.
         ``question`` is 10 to 1,000 characters, refused rather than cut. A
         question with a link or contact details answers
-        :class:`~apexai_shop.PendingApproval` instead. Needs
-        ``custom_orders:write``.
+        :class:`~apexai_shop.PendingApproval` instead, and so does one with 40
+        or more characters in a row of what another buyer wrote lately (since
+        API revision 2027-01-04). Needs ``custom_orders:write``.
         """
         return self._shop._write(
             "clarify_custom_order",
@@ -1771,7 +1833,9 @@ class CustomOrders(_Resource):
         preview; call its ``confirm()`` once the user agrees. The buyer is told
         at once, with the reason (10 to 1,000 characters). A reason with a link
         or contact details answers :class:`~apexai_shop.PendingApproval`
-        instead. Needs ``custom_orders:write``.
+        instead, and so does one with 40 or more characters in a row of what
+        another buyer wrote lately (since API revision 2027-01-04). Needs
+        ``custom_orders:write``.
         """
         return self._shop._write(
             "reject_custom_order",

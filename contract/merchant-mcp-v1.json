@@ -1,5 +1,5 @@
 {
-  "api_revision": "2027-01-01",
+  "api_revision": "2027-01-05",
   "path": "/api/merchant/v1/mcp",
   "protocol_versions": [
     "2025-11-25",
@@ -77,6 +77,7 @@
     "update_coupon": "coupons:write",
     "update_item": "catalog:write",
     "update_loyalty": "catalog:write",
+    "update_referral_program": "catalog:write",
     "update_sale_messages": "catalog:write",
     "update_variant": "catalog:write",
     "void_keys": "inventory:write",
@@ -91,7 +92,7 @@
         "readOnlyHint": true,
         "title": "Store and token"
       },
-      "description": "Get this store's identity, API contract revision, loyalty-points terms and how its owner hears of sales.",
+      "description": "Get this store's identity, API contract revision, loyalty-points terms, referral program and how its owner hears of sales.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {},
@@ -141,6 +142,58 @@
             "title": "LoyaltyTerms",
             "type": "object"
           },
+          "ReferralProgram": {
+            "additionalProperties": false,
+            "description": "The store's referral program: a buyer shares a link; a new buyer who comes through it gets a discount on the first\norder, and the buyer who shared can earn a reward. A buyer who already came through a link keeps the numbers of then.",
+            "properties": {
+              "discount_pct": {
+                "description": "Percent off a new buyer's first order.",
+                "title": "Discount Pct",
+                "type": "integer"
+              },
+              "enabled": {
+                "description": "Off: no share carries a code and no link brings a new buyer in.",
+                "title": "Enabled",
+                "type": "boolean"
+              },
+              "min_order_stars": {
+                "description": "The smallest first order, before discounts, that gets the discount and earns the reward.",
+                "title": "Min Order Stars",
+                "type": "integer"
+              },
+              "paused": {
+                "description": "The operator has paused referrals in this store: nothing here applies until that ends.",
+                "title": "Paused",
+                "type": "boolean"
+              },
+              "reward_cap_stars": {
+                "description": "The most one referral can earn. Set by the operator.",
+                "title": "Reward Cap Stars",
+                "type": "integer"
+              },
+              "reward_pct": {
+                "description": "Percent of what that buyer paid, for the buyer who shared; 0: no reward.",
+                "title": "Reward Pct",
+                "type": "integer"
+              },
+              "rewards_at_checkout": {
+                "description": "Buyers can use rewards in the cart, at most half of an order unless the operator set another share. Off: the store honours them itself.",
+                "title": "Rewards At Checkout",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "enabled",
+              "discount_pct",
+              "reward_pct",
+              "min_order_stars",
+              "rewards_at_checkout",
+              "reward_cap_stars",
+              "paused"
+            ],
+            "title": "ReferralProgram",
+            "type": "object"
+          },
           "StoreFeatures": {
             "additionalProperties": false,
             "properties": {
@@ -157,7 +210,7 @@
                 "type": "boolean"
               },
               "referral_rewards_at_checkout": {
-                "description": "Buyers can spend their referral rewards at checkout (never while referrals are off).",
+                "description": "Buyers can spend their referral rewards at checkout (never while the operator has paused referrals).",
                 "title": "Referral Rewards At Checkout",
                 "type": "boolean"
               }
@@ -206,6 +259,18 @@
               "name": {
                 "title": "Name",
                 "type": "string"
+              },
+              "referral_program": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/ReferralProgram"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The referral program (update_referral_program changes it); always present from 2027-01-05."
               },
               "sale_messages": {
                 "anyOf": [
@@ -13552,7 +13617,7 @@
         "readOnlyHint": false,
         "title": "Reply to support ticket"
       },
-      "description": "Reply to a support ticket as the store: the buyer gets it from the bot at once (1 to 4,000 characters, never cut). A reply with a link, @mention, email or phone number, or with 40 or more characters in a row of another buyer's recent ticket, needs the owner's approval. A closed ticket takes no reply.",
+      "description": "Reply to a support ticket as the store: the buyer gets it from the bot at once (1 to 4,000 characters, never cut). A reply with a link, @mention, email or phone number, or with 40 or more characters in a row of what another buyer wrote lately, needs the owner's approval. A closed ticket takes no reply.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -15660,7 +15725,7 @@
         "readOnlyHint": false,
         "title": "Respond to review"
       },
-      "description": "Set the store's public answer to a review (1 to 1,000 characters; it replaces an earlier one). Buyers read it under the review, up to 300 characters. Two calls: the first returns the effect and a confirmation, the second passes it once the user agrees. An answer with a link or contact details waits for the owner's approval instead.",
+      "description": "Set the store's public answer to a review (1 to 1,000 characters; it replaces an earlier one). Buyers read it under the review, up to 300 characters. Two calls: the first returns the effect and a confirmation, the second passes it once the user agrees. An answer with a link or contact details, or with 40 or more characters in a row of what a customer wrote to the store in private lately, waits for the owner's approval instead.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -15899,7 +15964,7 @@
         "readOnlyHint": false,
         "title": "Ask custom-order buyer"
       },
-      "description": "Ask the buyer of a custom order a question (10 to 1,000 characters, never cut): the buyer is messaged at once, and an answer they gave before is replaced. Two calls: the first returns the effect and a confirmation, the second passes it once the user agrees. A question with a link or contact details waits for the owner's approval instead.",
+      "description": "Ask the buyer of a custom order a question (10 to 1,000 characters, never cut): the buyer is messaged at once, and an answer they gave before is replaced. Two calls: the first returns the effect and a confirmation, the second passes it once the user agrees. A question with a link or contact details, or with 40 or more characters in a row of what another buyer wrote lately, waits for the owner's approval instead.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -16144,7 +16209,7 @@
         "readOnlyHint": false,
         "title": "Reject custom order"
       },
-      "description": "Reject a custom-order request with a reason (10 to 1,000 characters, never cut): the buyer is messaged at once, and it cannot be undone. Two calls: the first returns the effect and a confirmation, the second passes it once the user agrees. A reason with a link or contact details waits for the owner's approval instead.",
+      "description": "Reject a custom-order request with a reason (10 to 1,000 characters, never cut): the buyer is messaged at once, and it cannot be undone. Two calls: the first returns the effect and a confirmation, the second passes it once the user agrees. A reason with a link or contact details, or with 40 or more characters in a row of what another buyer wrote lately, waits for the owner's approval instead.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -17616,6 +17681,301 @@
         "type": "object"
       },
       "title": "Update loyalty points"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Update referral program"
+      },
+      "description": "Change the store's referral program (null leaves a value as it is): switch it on or off; discount_pct, off a new buyer's first order (1 to 50); reward_pct, of what that buyer paid, for the buyer who shared (0 to 50, 0: no reward); min_order_stars, the smallest first order that counts (1 to 10000); rewards_at_checkout, whether buyers can use rewards in the cart, those they hold already too: a reward the store gave out itself stays on the buyer's balance until the owner takes it off in chat (/referralgrant). Needs pricing:write. Every change that gives more away (switching on; while on, a larger discount or reward or a smaller smallest order; rewards at checkout on) needs the owner's approval, and is refused while the store is suspended; the others are direct. Buyers who already came through a link keep the numbers they came with, and rewards already earned stay. reward_cap_stars and paused are the operator's.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "discount_pct": {
+            "anyOf": [
+              {
+                "maximum": 50,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "min_order_stars": {
+            "anyOf": [
+              {
+                "maximum": 10000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reward_pct": {
+            "anyOf": [
+              {
+                "maximum": 50,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rewards_at_checkout": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "update_referral_program",
+      "outputSchema": {
+        "$defs": {
+          "ApprovalInfo": {
+            "additionalProperties": false,
+            "properties": {
+              "expires_at": {
+                "description": "The owner's Approve must come before this; nothing changes until it does.",
+                "format": "date-time",
+                "title": "Expires At",
+                "type": "string"
+              },
+              "id": {
+                "description": "Check the outcome with get_approval (GET /approvals/{id}).",
+                "title": "Id",
+                "type": "integer"
+              },
+              "reasons": {
+                "description": "Why this change needs the store owner.",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Reasons",
+                "type": "array"
+              },
+              "status": {
+                "title": "Status",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "expires_at",
+              "reasons"
+            ],
+            "title": "ApprovalInfo",
+            "type": "object"
+          },
+          "ConfirmationInfo": {
+            "additionalProperties": false,
+            "properties": {
+              "expires_at": {
+                "format": "date-time",
+                "title": "Expires At",
+                "type": "string"
+              },
+              "id": {
+                "description": "Single use; pass it back as confirmation once the user agrees.",
+                "title": "Id",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "expires_at"
+            ],
+            "title": "ConfirmationInfo",
+            "type": "object"
+          },
+          "Effect": {
+            "additionalProperties": false,
+            "properties": {
+              "details": {
+                "additionalProperties": true,
+                "title": "Details",
+                "type": "object"
+              },
+              "summary": {
+                "description": "One line for the user: what the change does.",
+                "title": "Summary",
+                "type": "string"
+              }
+            },
+            "required": [
+              "summary",
+              "details"
+            ],
+            "title": "Effect",
+            "type": "object"
+          },
+          "ReferralProgram": {
+            "additionalProperties": false,
+            "description": "The store's referral program: a buyer shares a link; a new buyer who comes through it gets a discount on the first\norder, and the buyer who shared can earn a reward. A buyer who already came through a link keeps the numbers of then.",
+            "properties": {
+              "discount_pct": {
+                "description": "Percent off a new buyer's first order.",
+                "title": "Discount Pct",
+                "type": "integer"
+              },
+              "enabled": {
+                "description": "Off: no share carries a code and no link brings a new buyer in.",
+                "title": "Enabled",
+                "type": "boolean"
+              },
+              "min_order_stars": {
+                "description": "The smallest first order, before discounts, that gets the discount and earns the reward.",
+                "title": "Min Order Stars",
+                "type": "integer"
+              },
+              "paused": {
+                "description": "The operator has paused referrals in this store: nothing here applies until that ends.",
+                "title": "Paused",
+                "type": "boolean"
+              },
+              "reward_cap_stars": {
+                "description": "The most one referral can earn. Set by the operator.",
+                "title": "Reward Cap Stars",
+                "type": "integer"
+              },
+              "reward_pct": {
+                "description": "Percent of what that buyer paid, for the buyer who shared; 0: no reward.",
+                "title": "Reward Pct",
+                "type": "integer"
+              },
+              "rewards_at_checkout": {
+                "description": "Buyers can use rewards in the cart, at most half of an order unless the operator set another share. Off: the store honours them itself.",
+                "title": "Rewards At Checkout",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "enabled",
+              "discount_pct",
+              "reward_pct",
+              "min_order_stars",
+              "rewards_at_checkout",
+              "reward_cap_stars",
+              "paused"
+            ],
+            "title": "ReferralProgram",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ApprovalInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ConfirmationInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effect": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Effect"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What to do next, for an agent.",
+            "title": "Next"
+          },
+          "noop": {
+            "description": "True when nothing needed to change.",
+            "title": "Noop",
+            "type": "boolean"
+          },
+          "replayed": {
+            "description": "True when this is the stored answer of an earlier identical request.",
+            "title": "Replayed",
+            "type": "boolean"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ReferralProgram"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "done",
+              "confirmation_required",
+              "pending_approval"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "replayed",
+          "noop",
+          "result",
+          "confirmation",
+          "approval",
+          "effect",
+          "next"
+        ],
+        "title": "ReferralProgramAnswer",
+        "type": "object"
+      },
+      "title": "Update referral program"
     },
     {
       "annotations": {

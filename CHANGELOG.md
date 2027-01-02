@@ -5,6 +5,52 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.16.0] - 2027-01-02
+
+Follows the stores' referral program (merchant API revision 2027-01-05); a store before that revision
+answers 404 (`NotFoundError`) for the write. The descriptions follow revisions 2027-01-03 and 2027-01-04
+too. No call, model or field is removed or renamed.
+
+### Added
+
+- `shop.referral_program.update(enabled=, discount_pct=, reward_pct=, min_order_stars=, rewards_at_checkout=)`,
+  in `Shop` and `AsyncShop`: change the store's referral program (`catalog:write` and `pricing:write`).
+  Only the values you give are sent. A change that gives more away (switching on; while on, a larger
+  discount, a larger reward or a smaller smallest order; rewards at checkout on) answers `PendingApproval`
+  until the store owner taps Approve in Telegram; the others answer `Completed` with the program. Buyers
+  who already came through a link keep the numbers they came with. A suspended store refuses the changes
+  that give more away with `StoreSuspendedError`.
+- `StoreInfo.referral_program` in `store()`: the program, with the two values only the store's operator
+  sets, `reward_cap_stars` and `paused` (`None` from an older store). `ReferralProgram` and
+  `ReferralProgramAnswer` are its models.
+
+### Fixed
+
+- `StoreFeatures.referral_rewards_at_checkout`: the description said never while referrals are off. Buyers
+  can use the rewards they hold while the program is off, and never while the operator has paused referrals.
+- `items.request_file`: the README told you to call it again with a fresh key when no answer came, and the
+  errors called a repeat with the same key safe for every write. For this one call both can send the owner a
+  second question. The method, the errors and the README now say the same: it is never sent again on its own;
+  look in the owner's chat with the store bot first, and ask again only on purpose.
+
+### Changed by the stores (revision 2027-01-04)
+
+- `reviews.respond()`, `custom_orders.clarify()` and `custom_orders.reject()` answer `PendingApproval` when the
+  text repeats 40 or more characters in a row of what another customer wrote to the store in the last 90 days, as
+  `tickets.reply()` does already. What buyers wrote in custom orders and in reviews that are not shown now
+  counts for all four.
+- 423 `store_suspended`: a request that went through before the suspension is still answered as it was, under its own
+  `Idempotency-Key` (revision 2027-01-03).
+- 503 `telegram_unavailable`: the message may have arrived when Telegram did not answer (revision 2027-01-03).
+
+### Documentation
+
+- README: a section on the referral program with a type-checked example, the methods, scopes, approvals and
+  errors tables.
+- `PendingApproval`: a call repeated with the same key gets the stored first answer, which still says pending after
+  the owner decided. The README and the class now say to read the approval first.
+- The bundled contract copies move to revision 2027-01-05.
+
 ## [0.15.1] - 2027-01-01
 
 Corrections only: no call, model or field is added, removed or renamed, and the contract copies are unchanged.

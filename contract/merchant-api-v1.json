@@ -6984,6 +6984,146 @@
         "title": "Rating",
         "type": "object"
       },
+      "ReferralProgram": {
+        "additionalProperties": false,
+        "description": "The store's referral program: a buyer shares a link; a new buyer who comes through it gets a discount on the first\norder, and the buyer who shared can earn a reward. A buyer who already came through a link keeps the numbers of then.",
+        "properties": {
+          "discount_pct": {
+            "description": "Percent off a new buyer's first order.",
+            "title": "Discount Pct",
+            "type": "integer"
+          },
+          "enabled": {
+            "description": "Off: no share carries a code and no link brings a new buyer in.",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "min_order_stars": {
+            "description": "The smallest first order, before discounts, that gets the discount and earns the reward.",
+            "title": "Min Order Stars",
+            "type": "integer"
+          },
+          "paused": {
+            "description": "The operator has paused referrals in this store: nothing here applies until that ends.",
+            "title": "Paused",
+            "type": "boolean"
+          },
+          "reward_cap_stars": {
+            "description": "The most one referral can earn. Set by the operator.",
+            "title": "Reward Cap Stars",
+            "type": "integer"
+          },
+          "reward_pct": {
+            "description": "Percent of what that buyer paid, for the buyer who shared; 0: no reward.",
+            "title": "Reward Pct",
+            "type": "integer"
+          },
+          "rewards_at_checkout": {
+            "description": "Buyers can use rewards in the cart, at most half of an order unless the operator set another share. Off: the store honours them itself.",
+            "title": "Rewards At Checkout",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "discount_pct",
+          "reward_pct",
+          "min_order_stars",
+          "rewards_at_checkout",
+          "reward_cap_stars",
+          "paused"
+        ],
+        "title": "ReferralProgram",
+        "type": "object"
+      },
+      "ReferralProgramAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfirmationInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effect": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Effect"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What to do next, for an agent.",
+            "title": "Next"
+          },
+          "noop": {
+            "description": "True when nothing needed to change.",
+            "title": "Noop",
+            "type": "boolean"
+          },
+          "replayed": {
+            "description": "True when this is the stored answer of an earlier identical request.",
+            "title": "Replayed",
+            "type": "boolean"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferralProgram"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "done",
+              "confirmation_required",
+              "pending_approval"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "replayed",
+          "noop",
+          "result",
+          "confirmation",
+          "approval",
+          "effect",
+          "next"
+        ],
+        "title": "ReferralProgramAnswer",
+        "type": "object"
+      },
       "RefundRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7062,7 +7202,7 @@
         "description": "The reply as the buyer will read it: stored on the ticket and sent at once.",
         "properties": {
           "body": {
-            "description": "1 to 4,000 characters, refused rather than cut. A link, @mention, email or phone number needs the owner's approval.",
+            "description": "1 to 4,000 characters, refused rather than cut. A link, @mention, email or phone number, or another buyer's words, needs the owner's approval.",
             "maxLength": 4000,
             "minLength": 1,
             "title": "Body",
@@ -7281,7 +7421,7 @@
         "additionalProperties": false,
         "properties": {
           "body": {
-            "description": "1 to 1,000 characters, refused rather than cut; buyers read the first 300. A link or contact details needs the owner's approval.",
+            "description": "1 to 1,000 characters, refused rather than cut; buyers read the first 300. A link, contact details or a customer's private words need the owner's approval.",
             "maxLength": 1000,
             "minLength": 1,
             "title": "Body",
@@ -8766,7 +8906,7 @@
             "type": "boolean"
           },
           "referral_rewards_at_checkout": {
-            "description": "Buyers can spend their referral rewards at checkout (never while referrals are off).",
+            "description": "Buyers can spend their referral rewards at checkout (never while the operator has paused referrals).",
             "title": "Referral Rewards At Checkout",
             "type": "boolean"
           }
@@ -8813,6 +8953,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "referral_program": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferralProgram"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The referral program (update_referral_program changes it); always present from 2027-01-05."
           },
           "sale_messages": {
             "anyOf": [
@@ -9672,6 +9823,79 @@
           }
         },
         "title": "UpdateLoyalty",
+        "type": "object"
+      },
+      "UpdateReferralProgram": {
+        "additionalProperties": false,
+        "description": "Null (or absent) leaves a value as it is; set at least one. A change that gives more away waits for the owner's\napproval (202).",
+        "properties": {
+          "discount_pct": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percent off a new buyer's first order.",
+            "title": "Discount Pct"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "min_order_stars": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The smallest first order that counts, before discounts.",
+            "title": "Min Order Stars"
+          },
+          "reward_pct": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percent of what that buyer paid, for the buyer who shared; 0: no reward.",
+            "title": "Reward Pct"
+          },
+          "rewards_at_checkout": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether buyers can use rewards in the cart.",
+            "title": "Rewards At Checkout"
+          }
+        },
+        "title": "UpdateReferralProgram",
         "type": "object"
       },
       "UpdateSaleMessages": {
@@ -10656,7 +10880,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -10676,7 +10900,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -10802,7 +11026,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -10822,7 +11046,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -10957,7 +11181,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -10977,7 +11201,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -11123,7 +11347,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -11143,7 +11367,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -11381,7 +11605,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -11401,7 +11625,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -11547,7 +11771,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -11567,7 +11791,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -11720,7 +11944,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -11740,7 +11964,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -11876,7 +12100,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -11896,7 +12120,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -12172,7 +12396,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -12192,7 +12416,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -12341,7 +12565,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -12361,7 +12585,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -12589,7 +12813,7 @@
     },
     "/custom-orders/{request_id}/clarify": {
       "post": {
-        "description": "Ask the buyer of a custom order a question, in two calls (preview, then confirmation): the buyer is messaged at once (notified), and an answer they gave before is replaced. A question with a link or contact details waits for the owner's approval instead. The answer never names the buyer.",
+        "description": "Ask the buyer of a custom order a question, in two calls (preview, then confirmation): the buyer is messaged at once (notified), and an answer they gave before is replaced. A question with a link or contact details, or with 40 or more characters in a row of what another buyer wrote lately, waits for the owner's approval instead. The answer never names the buyer.",
         "operationId": "clarify_custom_order",
         "parameters": [
           {
@@ -12722,7 +12946,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -12742,7 +12966,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -12755,7 +12979,7 @@
     },
     "/custom-orders/{request_id}/reject": {
       "post": {
-        "description": "Reject a custom-order request with a reason, in two calls (preview, then confirmation): the buyer is told at once (notified), and it cannot be undone. A reason with a link or contact details waits for the owner's approval instead. The answer never names the buyer.",
+        "description": "Reject a custom-order request with a reason, in two calls (preview, then confirmation): the buyer is told at once (notified), and it cannot be undone. A reason with a link or contact details, or with 40 or more characters in a row of what another buyer wrote lately, waits for the owner's approval instead. The answer never names the buyer.",
         "operationId": "reject_custom_order",
         "parameters": [
           {
@@ -12888,7 +13112,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -12908,7 +13132,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -13266,7 +13490,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -13286,7 +13510,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -13434,7 +13658,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -13454,7 +13678,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -13602,7 +13826,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -13622,7 +13846,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -13770,7 +13994,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -13790,7 +14014,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -13945,7 +14169,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -13965,7 +14189,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -14249,7 +14473,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -14269,7 +14493,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -14510,7 +14734,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -14530,7 +14754,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -14683,7 +14907,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -14703,7 +14927,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -14846,7 +15070,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -14866,7 +15090,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -15002,7 +15226,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -15022,7 +15246,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -15175,7 +15399,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -15195,7 +15419,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -15322,7 +15546,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -15342,7 +15566,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -15495,7 +15719,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -15515,7 +15739,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -15651,7 +15875,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -15671,7 +15895,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -15817,7 +16041,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -15837,7 +16061,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -16177,7 +16401,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -16197,7 +16421,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -16343,7 +16567,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -16363,7 +16587,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -16509,7 +16733,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -16529,7 +16753,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -16664,7 +16888,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -16684,7 +16908,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -16904,7 +17128,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -16924,7 +17148,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -17070,7 +17294,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -17090,7 +17314,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -17342,7 +17566,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -17362,7 +17586,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -17585,7 +17809,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -17605,7 +17829,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -18021,7 +18245,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -18041,7 +18265,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -18447,6 +18671,161 @@
         "summary": "List Payments"
       }
     },
+    "/referral-program": {
+      "patch": {
+        "description": "Switch the store's referral program on or off, or change a new buyer's discount, the reward for who shared, the smallest order that counts, or whether buyers can use rewards in the cart. Needs pricing:write as well as catalog:write. A change that gives more away (switching on; while on, a larger discount or reward or a smaller smallest order; rewards at checkout on) waits for the owner's approval (202); the others are direct. Buyers who already came through a link keep the numbers they came with.",
+        "operationId": "update_referral_program",
+        "parameters": [
+          {
+            "description": "Optional: 16 to 64 letters, digits, - or _. A retry with the same key and body replays the first answer for 24 hours; the same key with another body is 422.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z0-9_-]{16,64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional: 16 to 64 letters, digits, - or _. A retry with the same key and body replays the first answer for 24 hours; the same key with another body is 422.",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReferralProgram"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferralProgramAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferralProgramAnswer"
+                }
+              }
+            },
+            "description": "pending_approval: nothing changed yet; the store owner must tap Approve in Telegram within 15 minutes (check get_approval)."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "Refused by the store's rules, with the reason (nothing_to_change, not_ready, not_empty, not_free, no_subscribers, invalid_arguments, invalid_request)."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No token or an unknown one (unauthorized); token_expired, token_revoked, or token_inactive (its creator is no longer the store owner)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "insufficient_scope or writes_disabled."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "No such object."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "changed (with a fresh preview), conflict (with current), already_exists, confirmation_invalid, open_bot_chat_first, or idempotency_in_progress."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "A body or header that does not match the contract (invalid_request), or idempotency_key_reused."
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "rate_limited or daily_cap; wait for Retry-After seconds."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            },
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Update Referral Program"
+      }
+    },
     "/reports/summary": {
       "get": {
         "description": "Sales for the last 7, 30 or 90 days and the same window before it.",
@@ -18661,7 +19040,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -18681,7 +19060,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -19089,7 +19468,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -19109,7 +19488,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -19122,7 +19501,7 @@
     },
     "/reviews/{review_id}/response": {
       "post": {
-        "description": "Set the store's public answer to a review, in two calls (preview, then confirmation): buyers read it under the review, up to 300 characters. It replaces an earlier one; the same text answers noop. The result holds its length, never its text. One with a link or contact details waits for the owner's approval instead.",
+        "description": "Set the store's public answer to a review, in two calls (preview, then confirmation): buyers read it under the review, up to 300 characters. It replaces an earlier one; the same text answers noop. The result holds its length, never its text. One with a link or contact details, or with 40 or more characters in a row of what a customer wrote to the store in private lately, waits for the owner's approval instead.",
         "operationId": "respond_review",
         "parameters": [
           {
@@ -19255,7 +19634,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -19275,7 +19654,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -19421,7 +19800,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -19441,7 +19820,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -19576,7 +19955,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -19596,7 +19975,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -20189,7 +20568,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -20209,7 +20588,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -20222,7 +20601,7 @@
     },
     "/tickets/{ticket_id}/replies": {
       "post": {
-        "description": "Reply to a support ticket as the store: the reply is stored on the ticket, then the bot sends it to the buyer (delivered says whether Telegram took it). 1 to 4,000 characters, refused rather than cut. A reply with a link, @mention, email or phone number, or with 40 or more characters in a row of another buyer's recent ticket, needs the owner's approval. The same reply again within 10 minutes answers the first instead of sending twice.",
+        "description": "Reply to a support ticket as the store: the reply is stored on the ticket, then the bot sends it to the buyer (delivered says whether Telegram took it). 1 to 4,000 characters, refused rather than cut. A reply with a link, @mention, email or phone number, or with 40 or more characters in a row of what another buyer wrote lately, needs the owner's approval. The same reply again within 10 minutes answers the first instead of sending twice.",
         "operationId": "reply_ticket",
         "parameters": [
           {
@@ -20355,7 +20734,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -20375,7 +20754,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [
@@ -20521,7 +20900,7 @@
                 }
               }
             },
-            "description": "store_suspended: the store is suspended."
+            "description": "store_suspended: the store is suspended. A request that went through before is still answered as it was, under its own Idempotency-Key."
           },
           "429": {
             "content": {
@@ -20541,7 +20920,7 @@
                 }
               }
             },
-            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message. Retry after Retry-After seconds."
+            "description": "busy: another change holds what this one needs; telegram_unavailable: Telegram did not take the message, or did not answer: look in the chat first, it may have arrived. Retry after Retry-After seconds."
           }
         },
         "security": [

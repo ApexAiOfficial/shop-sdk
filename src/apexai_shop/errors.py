@@ -16,7 +16,9 @@ Every error from an idempotent write carries that call's ``idempotency_key``. A
 :class:`ConnectionError`, a :class:`ServerError` or an ``invalid_response``
 does not say whether the change was made: repeat the same call with
 ``idempotency_key=err.idempotency_key`` and the API answers the stored result
-if it was, or makes the change once if it was not.
+if it was, or makes the change once if it was not. One call is different:
+``items.request_file`` can send the owner a second question that way. Look in
+the owner's chat with the store bot first, and ask again only on purpose.
 """
 
 from __future__ import annotations
@@ -55,7 +57,8 @@ class ShopError(Exception):
 
     ``idempotency_key`` is the ``Idempotency-Key`` the failed write sent
     (``None`` for reads and non-idempotent staging): pass it to the same call
-    to retry it safely.
+    to retry it safely. Not for ``items.request_file``, which is asked again
+    only on purpose, after a look in the owner's chat.
     """
 
     idempotency_key: Optional[str] = None

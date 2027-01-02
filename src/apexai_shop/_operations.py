@@ -248,6 +248,12 @@ OPERATIONS: Dict[str, Operation] = {
         body=("enabled", "rate", "max_order_pct", "hold_days"),
         uses_idempotency_key=True,
     ),
+    "update_referral_program": Operation(
+        "PATCH",
+        "/referral-program",
+        body=("enabled", "discount_pct", "reward_pct", "min_order_stars", "rewards_at_checkout"),
+        uses_idempotency_key=True,
+    ),
     "update_sale_messages": Operation(
         "PATCH",
         "/sale-messages",

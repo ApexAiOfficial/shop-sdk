@@ -126,6 +126,8 @@ __all__ = [
     "QtyTiers",
     "QtyTiersAnswer",
     "Rating",
+    "ReferralProgram",
+    "ReferralProgramAnswer",
     "RefundRequest",
     "RepriceAnswer",
     "RepriceChange",
@@ -187,7 +189,9 @@ class StoreFeatures(_Model):
     protected_files: bool
     """Product files are sent protected: Telegram stops buyers forwarding or saving them."""
     referral_rewards_at_checkout: bool
-    """Buyers can spend referral rewards at checkout (never while referrals are off)."""
+    """Buyers can spend their referral rewards at checkout now (never while the operator has
+    paused referrals). From API revision 2027-01-05 the store chooses it:
+    :attr:`ReferralProgram.rewards_at_checkout`."""
     cart_reminder_after_hours: int
     """Hours after which a forgotten cart is recalled to the buyer once; ``0`` means never."""
 
@@ -207,6 +211,31 @@ class LoyaltyTerms(_Model):
     """Days after an order is paid before the points it earned can be spent (0 to 60)."""
 
 
+class ReferralProgram(_Model):
+    """The store's referral program (API revision 2027-01-05): a buyer shares a link; a new
+    buyer who comes through it gets a discount on the first order, and the buyer who shared
+    can earn a reward. A buyer who already came through a link keeps the numbers of then.
+    Change it with :meth:`referral_program.update`."""
+
+    enabled: bool
+    """Off: no share carries a code and no link brings a new buyer in."""
+    discount_pct: int
+    """Percent off a new buyer's first order (1 to 50)."""
+    reward_pct: int
+    """Percent of what that buyer paid, for the buyer who shared (0 to 50); ``0``: no reward."""
+    min_order_stars: int
+    """The smallest first order, before discounts, that gets the discount and earns the reward
+    (1 to 10,000)."""
+    rewards_at_checkout: bool
+    """Buyers can use rewards in the cart, at most half of an order unless the operator set
+    another share. Off: the store honours them itself."""
+    reward_cap_stars: int
+    """The most one referral can earn. Set by the store's operator; no call changes it."""
+    paused: bool
+    """The store's operator has paused referrals: nothing here applies until that ends. No
+    call changes it."""
+
+
 class StoreInfo(_Model):
     name: str
     tier: str
@@ -219,6 +248,9 @@ class StoreInfo(_Model):
     loyalty: Optional[LoyaltyTerms] = None
     """The loyalty-points terms; always present from API revision 2026-12-26, ``None``
     from an older store."""
+    referral_program: Optional[ReferralProgram] = None
+    """The referral program; always present from API revision 2027-01-05, ``None`` from an
+    older store. Change it with :meth:`referral_program.update`."""
     sale_messages: Optional[str] = None
     """How the store tells its owner and admins about sales in Telegram: ``each`` sale,
     ``daily`` or ``off``; always present from API revision 2026-12-31, ``None`` from an
@@ -1563,6 +1595,13 @@ class SaleMessagesResult(_Model):
 
 class SaleMessagesAnswer(WriteAnswer):
     result: Optional[SaleMessagesResult]  # type: ignore[assignment]
+
+
+# --- the referral program (API revision 2027-01-05) --------------------------
+
+
+class ReferralProgramAnswer(WriteAnswer):
+    result: Optional[ReferralProgram]  # type: ignore[assignment]
 
 
 # --- customers: tags, internal notes and blocks (API revision 2026-12-29) ------

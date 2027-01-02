@@ -91,6 +91,7 @@ def test_the_suspended_store_row_lists_everything_it_refuses():
         "a new offer",
         "deeper quantity tiers",
         "more generous loyalty points",
+        "a referral program that gives more away",
         "switching a membership plan on",
         "broadcasts",
     ):

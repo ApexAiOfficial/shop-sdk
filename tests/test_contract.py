@@ -64,7 +64,7 @@ def test_operation_table_matches_contract_paths(contract):
     in_contract = {(method, path) for method, path, _ in _operations(contract)}
     in_table = {(op.method, op.path) for op in OPERATIONS.values()}
     assert in_table == in_contract
-    assert len(OPERATIONS) == len(in_contract) == 74
+    assert len(OPERATIONS) == len(in_contract) == 75
 
 
 def test_operation_ids_match(contract):
@@ -277,6 +277,7 @@ def test_write_answer_subclasses_only_type_the_result(contract):
         "VersionLabelAnswer",
         "OfferAnswer",
         "QtyTiersAnswer",
+        "ReferralProgramAnswer",
         "CustomerTagAnswer",
         "CustomerNoteAnswer",
         "CustomerBlockAnswer",
@@ -335,6 +336,8 @@ def test_approval_only_writes_have_a_pending_202(contract):
     assert {"block_customer", "unblock_customer"} <= approval_only
     # Revision 2026-12-31: switching the sale messages off waits for the owner; the write never previews.
     assert "update_sale_messages" in approval_only
+    # Revision 2027-01-05: a referral program that gives more away waits for the owner; the write never previews.
+    assert "update_referral_program" in approval_only
     # And a membership plan: switched on it waits for the owner, switched off it previews.
     switched = contract["paths"]["/membership-plans/{plan_id}/active"]["post"]["responses"]["202"]["description"]
     assert "confirmation_required" in switched and "pending_approval" in switched
@@ -507,6 +510,8 @@ def test_mcp_contract_scopes_every_operation(contract):
     assert required["set_item_translation"] == {"catalog:write"}
     # Revision 2026-12-31: how the owner hears of sales touches no price and no buyer.
     assert required["update_sale_messages"] == {"catalog:write"}
+    # Revision 2027-01-05: the referral program takes Stars off what buyers pay, so it is a price.
+    assert required["update_referral_program"] == {"catalog:write", "pricing:write"}
     # Revision 2026-12-29: who a customer is stays behind customers:read, for the writes too.
     assert required["list_customers"] == required["get_customer"] == {"customers:read"}
     for operation_id in ("tag_customer", "untag_customer", "add_customer_note", "block_customer", "unblock_customer"):
@@ -692,6 +697,52 @@ def test_the_translation_operation_takes_its_documented_arguments(contract):
     assert _ref_name(write["responses"]["200"]["content"]["application/json"]["schema"]) == "ItemAnswer"
     assert "with current" in write["responses"]["409"]["description"]
     assert "A text with a link or contact details waits for the owner's approval" in write["description"]
+
+
+def test_the_referral_program_method_names_its_scopes():
+    """The write names both its scopes in both clients, and exactly one method reaches it."""
+    reached = [
+        (source, cls, name, scopes)
+        for source, cls, name, operation_ids, scopes in _documented_methods()
+        if "update_referral_program" in operation_ids
+    ]
+    assert reached == [
+        ("client.py", "ReferralProgramSetting", "update", {"catalog:write", "pricing:write"}),
+        ("async_client.py", "AsyncReferralProgramSetting", "update", {"catalog:write", "pricing:write"}),
+    ]
+
+
+def test_the_referral_program_operation_takes_its_documented_values(contract):
+    """``PATCH /referral-program`` takes five values, each nullable (null leaves it as it is), refuses any other field, the
+    operator's two included, and answers the write envelope with the program; ``GET /store`` carries it, optional for older
+    stores. The SDK's documents repeat these ranges and this rule."""
+    values = ("enabled", "discount_pct", "reward_pct", "min_order_stars", "rewards_at_checkout")
+    assert OPERATIONS["update_referral_program"] == ("PATCH", "/referral-program", (), values, True)
+    schemas = contract["components"]["schemas"]
+    update, program = schemas["UpdateReferralProgram"], schemas["ReferralProgram"]
+    assert update["additionalProperties"] is False and not update.get("required")
+    assert set(update["properties"]) == set(values)
+    assert set(program["required"]) == set(program["properties"]) == {*values, "reward_cap_stars", "paused"}
+    ranges = {}
+    for name, prop in update["properties"].items():
+        assert _nullable(prop), name
+        [given] = [option for option in prop["anyOf"] if option["type"] != "null"]
+        ranges[name] = (given["type"], given.get("minimum"), given.get("maximum"))
+    assert ranges == {
+        "enabled": ("boolean", None, None), "discount_pct": ("integer", 1, 50), "reward_pct": ("integer", 0, 50),
+        "min_order_stars": ("integer", 1, 10000), "rewards_at_checkout": ("boolean", None, None),
+    }
+    assert "keeps the numbers of then" in program["description"]
+    assert "Set by the operator" in program["properties"]["reward_cap_stars"]["description"]
+    assert "The operator has paused referrals" in program["properties"]["paused"]["description"]
+    store = schemas["StoreInfo"]
+    assert "referral_program" not in store["required"] and _nullable(store["properties"]["referral_program"])
+    assert "always present from 2027-01-05" in store["properties"]["referral_program"]["description"]
+    patch = contract["paths"]["/referral-program"]["patch"]
+    assert {"200", "202", "423"} <= set(patch["responses"])
+    for needle in ("Needs pricing:write", "Buyers who already came through a link keep the numbers they came with",
+                   "switching on; while on, a larger discount or reward or a smaller smallest order; rewards at checkout on"):
+        assert needle in patch["description"], needle
 
 
 def test_a_later_page_repeats_every_parameter_its_list_requires(contract):

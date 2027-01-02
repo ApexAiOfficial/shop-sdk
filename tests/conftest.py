@@ -13,7 +13,7 @@ from apexai_shop import AsyncShop, Shop
 
 BASE_URL = "https://your-store.example/api/merchant/v1/"
 #: The contract revision the bundled copies carry.
-API_REVISION = "2027-01-01"
+API_REVISION = "2027-01-05"
 TOKEN = "shp_test_SECRET_token_value_123"
 CONTRACT_PATH = Path(__file__).resolve().parent.parent / "contract" / "merchant-api-v1.json"
 
@@ -228,6 +228,18 @@ STOCK_ALERTS = {"item_id": 10, "title": "Guide", "waiting": 3, "out_of_stock": T
 #: order, spendable 14 days after the order is paid.
 LOYALTY = {"enabled": True, "rate": 5, "max_order_pct": 20, "hold_days": 14}
 
+#: The store's referral program (API revision 2027-01-05): on, 10% off a new buyer's first order of 250 Stars or more and
+#: 15% of what they paid for who shared. The last two are the operator's.
+REFERRAL_PROGRAM = {
+    "enabled": True,
+    "discount_pct": 10,
+    "reward_pct": 15,
+    "min_order_stars": 250,
+    "rewards_at_checkout": False,
+    "reward_cap_stars": 500,
+    "paused": False,
+}
+
 #: Item 10's texts in the store's other languages (API revision 2026-12-27), by language code: a Spanish title and
 #: description, out of date since the original changed, and a German title whose description is the original's.
 TRANSLATIONS = [
@@ -312,6 +324,7 @@ SAMPLES: Dict[str, Any] = {
             "name": "Demo Store", "tier": "business", "currency": "XTR",
             "features": {"protected_files": True, "referral_rewards_at_checkout": False, "cart_reminder_after_hours": 24},
             "loyalty": LOYALTY,
+            "referral_program": REFERRAL_PROGRAM,
             "sale_messages": "each",
         },
         "token": {
@@ -647,6 +660,7 @@ SAMPLES.update(
         "set_qty_tiers": answer(result={"item_id": 10, "qty_tiers": QTY_TIERS}),
         "get_item_stock_alerts": STOCK_ALERTS,
         "update_loyalty": answer(result=LOYALTY),
+        "update_referral_program": answer(result=REFERRAL_PROGRAM),
         "update_sale_messages": answer(result={"sale_messages": "daily"}),
         "list_customers": {
             "tag": "vip",
@@ -752,6 +766,7 @@ ROUTES = {
     ("POST", "/items/10/qty-tiers"): "set_qty_tiers",
     ("GET", "/items/10/stock-alerts"): "get_item_stock_alerts",
     ("PATCH", "/loyalty"): "update_loyalty",
+    ("PATCH", "/referral-program"): "update_referral_program",
     ("PATCH", "/sale-messages"): "update_sale_messages",
     ("POST", "/items/10/translations"): "set_item_translation",
     ("GET", "/customers"): "list_customers",

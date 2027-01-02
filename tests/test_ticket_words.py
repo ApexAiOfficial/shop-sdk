@@ -9,7 +9,7 @@ import pytest
 from apexai_shop import async_client, client
 
 ROOT = Path(__file__).resolve().parents[1]
-RULE = "40 or more characters in a row of another buyer's recent ticket"
+RULE = "40 or more characters in a row of what another buyer wrote lately"
 
 
 @pytest.mark.parametrize("module", [client, async_client])

@@ -193,6 +193,27 @@ with Shop() as shop:
     if isinstance(block, PendingApproval):           # the owner decides in Telegram
         print("not blocked yet:", block.effect.summary if block.effect else "")
 
+# --- the referral program -------------------------------------------------------
+
+from apexai_shop import Completed, PendingApproval, Shop, StoreSuspendedError
+
+with Shop() as shop:
+    program = shop.store().store.referral_program    # None on a store before revision 2027-01-05
+    if program is not None and not program.paused:   # paused: by the operator, nothing applies now
+        print(program.enabled, program.discount_pct, program.reward_pct, program.min_order_stars)
+        try:
+            change = shop.referral_program.update(enabled=True, discount_pct=10, reward_pct=15)
+        except StoreSuspendedError as exc:           # 423: giving more away waits for the store
+            print(exc.code, exc.message)
+        else:
+            if isinstance(change, PendingApproval):  # gives more away: the owner's Approve
+                print("waiting for the owner:", change.approval.reasons)
+            elif isinstance(change, Completed):      # gives less, or as it was: applied
+                print("discount now", change.result.discount_pct, change.noop)
+
+    # The Stars a first order by link got off; reading an order needs orders:read.
+    first_order_off = shop.orders.get(100).referral_discount_stars
+
 # --- how the owner hears of sales -----------------------------------------------
 
 from apexai_shop import Completed, PendingApproval, Shop

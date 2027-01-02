@@ -193,7 +193,10 @@ class PendingApproval(WriteResult[R]):
 
     Nothing has changed yet and there is nothing to send again: tell the user
     the owner must approve, and never report the change as made. ``approval``
-    holds the approval's ``id``, ``status`` and ``expires_at``. (A 403
+    holds the approval's ``id``, ``status`` and ``expires_at``. A call
+    repeated with the same key gets this first answer again (``replayed`` is
+    true), also after the owner decided: read the approval with ``wait()`` or
+    ``approvals.get()`` before you tell anyone that nothing has changed. (A 403
     ``approval_required`` error is different: the API refused the change and
     queued nothing; see :class:`~apexai_shop.ApprovalRequiredError`.)
     """
